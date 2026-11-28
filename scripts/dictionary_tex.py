@@ -181,11 +181,11 @@ def table(data):
     return "\n".join(out) + "\n"
 
 
-# Column widths (cm) of the formal table (`--formal`), which fits the 16 cm text width of a
-# portrait page: five inner gaps of 5pt take about 0.88 cm. Fields without any cell in
+# Column widths (cm) of the formal table (`--formal`), which fits the 14 cm text width of the
+# LIPIcs class: five inner gaps of 5pt take about 0.88 cm. Fields without any cell in
 # `paper_formal` get no column.
-FORMAL_WIDTHS = {"dc": 3.0, "popgen": 2.75, "epi": 2.05, "crn": 1.9, "physics": 2.3, "social": 2.0,
-                 "relation": 3.1}
+FORMAL_WIDTHS = {"dc": 2.6, "popgen": 2.3, "epi": 1.9, "crn": 1.65, "physics": 2.0, "social": 1.75,
+                 "relation": 2.65}
 # Formal statuses a row of `paper_formal` may have: its listed cells are Lean theorems or hold by
 # definition in the library.
 FORMAL_STATUSES = {"proved", "partial", "definitional"}
@@ -271,8 +271,8 @@ def check_formal(data, refs, fields):
         else:
             cols = formal_fields(data) + ["relation"]
             width = sum(FORMAL_WIDTHS[k] for k in cols) + (len(cols) - 1) * 5 / 72.27 * 2.54
-            if width > 16.0:
-                problems.append(f"paper_formal: the table is {width:.2f} cm wide, more than 16 cm")
+            if width > 14.0:
+                problems.append(f"paper_formal: the table is {width:.2f} cm wide, more than 14 cm")
         if "paper_formal_caption" not in data:
             problems.append("paper_formal: no paper_formal_caption")
     return problems
