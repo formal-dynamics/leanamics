@@ -90,6 +90,7 @@ home_page/             the Jekyll landing page, deployed at the Pages root
 scripts/               maintenance scripts (axiom audit, dictionary and size tables,
                        statement checker)
 verification/          records of statements checked against their sources
+experiments/fixed-statement/   acceptance check, pinned commits and prompts of the agent runs
 ```
 
 `python3 scripts/library_sizes.py` prints a LaTeX table of the packages with their main results
