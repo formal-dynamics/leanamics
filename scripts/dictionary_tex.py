@@ -184,7 +184,7 @@ def table(data):
 # Column widths (cm) of the formal table (`--formal`), which fits the 14 cm text width of the
 # LIPIcs class: five inner gaps of 5pt take about 0.88 cm. Fields without any cell in
 # `paper_formal` get no column.
-FORMAL_WIDTHS = {"dc": 2.6, "popgen": 2.4, "epi": 1.8, "crn": 1.65, "physics": 2.0, "social": 1.75,
+FORMAL_WIDTHS = {"dc": 2.6, "popgen": 2.3, "epi": 1.9, "crn": 1.65, "physics": 2.0, "social": 1.75,
                  "relation": 2.65}
 # Formal statuses a row of `paper_formal` may have: its listed cells are Lean theorems or hold by
 # definition in the library.
