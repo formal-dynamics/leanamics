@@ -1,0 +1,593 @@
+\begin{abstract}
+We formalize Sections 2.1--2.3 of Hassin and Peleg,
+\emph{Distributed Probabilistic Polling and Applications to Proportionate Agreement},
+Information and Computation 171 (2001), 248--268.
+The synchronous process uses independent neighbor samples with directional weights.
+On a finite connected nonbipartite undirected graph it reaches consensus with
+probability one, and each color wins with its initial stationary vertex weight.
+No path-space measure is needed: eventual probabilities are suprema of increasing
+finite-time consensus probabilities.
+\end{abstract}
+
+\section{Shared foundation (generic library results)}
+\begin{definition}[Finite weighted expectations]\label{def:weights}
+\lean{Dynamics.Distribution,Dynamics.Kernel}\leanok
+A distribution has nonnegative real weights summing to one. A kernel is a
+family of such distributions, one for each state. Expectations are finite sums.
+These are shared library definitions, not numbered results of the paper.
+\end{definition}
+\begin{theorem}[Stationary distribution exists]\label{thm:stationary}
+\lean{Dynamics.Kernel.exists_stationary}\leanok\uses{def:weights}
+Every finite nonempty stochastic matrix has a stationary distribution.
+\end{theorem}
+\begin{proof}\leanok
+The shared library uses Ces\`aro averages of evolved distributions and
+compactness of the finite probability simplex. This supplies the existence
+fact recalled before Lemma 2.2; uniqueness is not required.
+\end{proof}
+\begin{theorem}[Finite-chain absorption]\label{thm:generic-absorption}
+\lean{Dynamics.Kernel.exists_uniform_block,Dynamics.Kernel.geometric_blocks,Dynamics.Kernel.finite_absorption}\leanok\uses{def:weights}
+An absorbing target accessible from every state of a finite chain admits a
+uniform positive success probability in a fixed number of rounds. The survival
+probability decays geometrically in blocks and tends to zero.
+\end{theorem}
+\begin{proof}\leanok
+Take a common block length exceeding all finitely many access times, then a
+maximum survival probability strictly below one. Iterate the resulting contraction.
+\end{proof}
+\begin{theorem}[Finite-horizon optional stopping]\label{thm:optional-stopping}
+\lean{Dynamics.Kernel.event_error_of_invariant}\leanok\uses{def:weights}
+If an observable equals $\varphi_A$ on $A$, $\varphi_B$ on $B$, lies in
+$[\varphi_B+m,\varphi_B+M]$ elsewhere, and keeps its expectation up to time $T$, then
+$\varphi(x_0)-\varphi_B-(\varphi_A-\varphi_B)\Pr(X_T\in A)$ lies between $m$ and $M$
+times the probability of lying in neither event at time $T$.
+\end{theorem}
+\begin{proof}\leanok
+A shared library result (roadmap FND-4): decompose the observable pointwise into its values
+on $A$ and off $A\cup B$, take expectations, and bound the second part.
+\end{proof}
+
+\begin{definition}[Same chain on counts; the binomial law]\label{def:lumps-shared}
+\lean{Dynamics.Kernel.Lumps,Dynamics.Kernel.Lumps.event,Dynamics.Distribution.binomial,Dynamics.Distribution.independent_bernoulli_map_countFin}\leanok
+A kernel $K$ lumps to $L$ along $f$ if $K(x)\circ f^{-1}=L(f(x))$ for every state $x$; then the
+probability that $f(X_t)$ lies in a set is the probability that the chain $L$ from $f(x)$ lies in
+it. The number of heads of $n$ independent Bernoulli($p$) coins has the binomial law
+$\mathrm{Bin}(n,p)$.
+\end{definition}
+
+\section{Section 2.1: model}\label{sec:hassin-peleg}
+This section and the following ones formalize Sections 2.1 to 2.4 of Hassin and Peleg,
+\emph{Distributed Probabilistic Polling and Applications to Proportionate Agreement}
+(Information and Computation 171, 2001): absorption and the consensus probability (Section 2.2),
+multiple colors (Section 2.3), the self-loop Remark of p.~254 (lazy voter and Wright--Fisher),
+and the consensus time on the complete graph and on connected graphs (Section 2.4).
+\begin{definition}[Synchronous copying]\label{def:step}
+\lean{Voter.step,Voter.round,Voter.transition}\leanok\uses{def:weights}
+A configuration is $s:V\to C$. Independently sample $r(i)$ according to row
+$H_i$, then set the next configuration to $i\mapsto s(r(i))$.
+\end{definition}
+\begin{lemma}[Configuration transition formula]\label{lem:product}
+\lean{Voter.transition_product,Voter.transition_product_bool}\leanok\uses{def:step}
+For configurations $s,t$, the transition probability is
+\[P_{st}=\prod_i\sum_{j:s(j)=t(i)}H_{ij}.\]
+For Boolean colors a white target vertex contributes $\sum_j H_{ij}s(j)$;
+a black target contributes its complement, giving the paper's product formula.
+\end{lemma}
+\begin{proof}\leanok
+The configuration distribution is the pushforward of the independently sampled
+neighbors. Factor its equality indicator into a product over vertices.
+\end{proof}
+
+\section{Section 2.2: absorption and consensus probability}
+\begin{lemma}[Monochromatic-edge propagation]\label{lem:propagation}
+\lean{Voter.monochromatic_edge,Voter.propagate_region_of_rel,Voter.propagate_region,Voter.possible_consensus}\leanok\uses{def:step}
+On a connected nonbipartite graph every Boolean configuration has a possible
+finite path to a constant configuration.
+\end{lemma}
+\begin{proof}\leanok
+A coloring without a monochromatic edge would be a proper two-coloring.
+Starting with a monochromatic edge, each vertex of its region can keep that
+color by sampling an internal neighbor. Connectedness supplies an edge leaving
+every proper region. One more vertex can copy across that edge. Induction on
+the number of vertices outside the region gives consensus. The induction only uses that
+every vertex may copy some vertex and that copying along edges is allowed, so it is proved
+once for any such copying relation; graph rounds and rounds in the support of a kernel
+(Lemma~\ref{lem:kernel-propagation}) are its two instances.
+\end{proof}
+\begin{lemma}[Lemma 2.1: absorption]\label{lem:21}
+\lean{Voter.transition_constant,Voter.KernelPossible,Voter.kernelPossible_of_possible,Voter.kernelPossible_positive,Voter.possible_positive,Voter.reachable_success_of_kernelPossible,Voter.consensus_tendsto_of_kernelPossible,Voter.consensus_tendsto}\leanok\uses{lem:propagation,thm:generic-absorption,lem:product}
+Assume $H_{ij}>0$ whenever $i,j$ are adjacent; extra support, such as
+self-loops, is allowed. Both constant configurations
+are absorbing, and the probability of remaining nonconstant tends to zero.
+This is the finite-time survival formulation of the paper's transience claim.
+\end{lemma}
+\begin{proof}\leanok
+Every possible copying round is a round in the support of $H$, hence has positive
+probability. Thus graph propagation gives accessibility. Apply the shared finite-chain
+absorption theorem.
+\end{proof}
+\begin{lemma}[Lemma 2.3: invariant stationary weight]\label{lem:23}
+\lean{Voter.round_mass,Voter.iterate_mass}\leanok\uses{def:step,thm:stationary}
+For any stationary distribution $\pi$, the expected white mass at every finite
+time is the initial mass $\sum_i\pi_i s(i)$. No graph connectivity assumption
+is imposed on this invariant.
+\end{lemma}
+\begin{proof}\leanok
+A vertex's expected next color indicator is $\sum_jH_{ij}s(j)$.
+Interchanging finite sums and using $\pi H=\pi$ proves one-step preservation;
+induction proves the iterated statement.
+\end{proof}
+\begin{lemma}[Lemma 2.2: limiting identification]\label{lem:22}
+\lean{Voter.whiteMass_bounds,Voter.whiteMass_const,Voter.survival_eq,Voter.iterate_survival,Voter.colorProbability_eq_event,Voter.whiteProbability_error,Voter.whiteProbability_tendsto}\leanok\uses{lem:21,lem:23,thm:optional-stopping}
+The discrepancy between expected stationary white mass and all-white
+probability lies between zero and nonconsensus probability. Consequently
+all-white probability converges to initial stationary white mass.
+The implementation combines the paper's limiting identification with the
+invariant from Lemma 2.3 when stating the limit.
+\end{lemma}
+\begin{proof}\leanok
+Pointwise, the white mass agrees with the all-white indicator on constant
+configurations and lies in $[0,1]$ elsewhere. Finite-horizon optional stopping,
+with the two consensus configurations as targets and the invariant of Lemma 2.3,
+bounds the discrepancy; squeeze it using Lemma 2.1.
+\end{proof}
+\begin{theorem}[Theorem 2.1]\label{thm:21}
+\lean{Voter.eventualColor,Voter.colorProbability_mono,Voter.consensus_probability}\leanok\uses{lem:22}
+Define eventual all-white probability as the supremum of the increasing
+finite-time all-white probabilities. It equals the initial stationary white mass.
+\end{theorem}
+\begin{proof}\leanok
+Consensus is absorbing, so the probabilities increase and are bounded by one.
+Their supremum is their limit. Identify this limit using Lemma 2.2.
+\end{proof}
+\begin{theorem}[Corollary 2.2 and regular graphs]\label{cor:22}
+\lean{Voter.degree_stationary,Voter.uniform_consensus_probability,Voter.regular_consensus_probability}\leanok\uses{thm:21}
+For uniform neighbor sampling, $\pi_i=d_i/(2|E|)$, so all-white consensus has
+probability $\sum_{i:s(i)=1}d_i/(2|E|)$. On a regular graph this is the initial
+fraction of white vertices.
+\end{theorem}
+\begin{proof}\leanok
+The degree-sum formula normalizes these weights. In the stationarity equation,
+the degree cancels the reciprocal sampling degree; undirected adjacency gives
+the remaining column sum. Equal degrees then give uniform vertex weights.
+\end{proof}
+
+\section{Section 2.3: multiple colors}
+\begin{theorem}[Consensus in a specified color]\label{thm:colors}
+\lean{Voter.step_project,Voter.iterate_project,Voter.colorProbability_project,Voter.color_consensus_probability,Voter.sum_color_consensus_probability}\leanok\uses{thm:21}
+For a finite color set and any specified color $c$, its eventual consensus
+probability is $\sum_{i:s(i)=c}\pi_i$. These probabilities sum to one.
+\end{theorem}
+\begin{proof}\leanok
+The color-indicator projection commutes with every copying step and with
+iterated expectations. Its all-white event is exactly all-$c$ consensus.
+Apply Theorem 2.1 to this Boolean projection.
+\end{proof}
+
+\section{Section 2.4 on the complete graph: coalescing walks and consensus time}
+\begin{definition}[Rounds, backward map, Wright--Fisher sampling]\label{def:backward}
+\lean{Voter.runRounds,Voter.backward,Voter.disagreement,Voter.wfKernel}\leanok\uses{def:step}
+A run applies rounds $r_1,\dots,r_T\colon V\to V$ in order. Its backward map is
+$r_1\circ r_2\circ\cdots\circ r_T$. The disagreement indicator is $0$ on constant
+configurations and $1$ otherwise. Wright--Fisher sampling picks every row uniformly
+on $V$, self included, i.e.\ the complete graph with self-loops.
+\end{definition}
+\begin{lemma}[Duality with coalescing walks]\label{lem:duality}
+\lean{Voter.runRounds_eq_comp,Voter.disagreement_runRounds_eq_zero,Voter.disagreement_eq_survival}\leanok\uses{def:backward}
+After rounds $r_1,\dots,r_T$ the configuration is $s\circ r_1\circ\cdots\circ r_T$:
+running the voter forward reads the initial colours through the backward map, whose
+point images are coalescing random walks. If the backward map is constant, the
+configuration is a consensus.
+\end{lemma}
+\begin{proof}\leanok
+Induction on the list of rounds, since one round maps $s$ to $s\circ r$.
+\end{proof}
+\begin{theorem}[Duality of kernels with coalescing walks]\label{thm:coalescing-dual}
+\lean{Voter.coalescingKernel,Voter.someTrue,Voter.someTrue_step,Voter.transition_dual,Voter.transition_event_someTrue}\leanok\uses{def:step,lem:duality}
+For every sampling kernel, let coalescing walks on sets of vertices move from $A$ to $r(A)$, for a
+round $r$ drawn as in the voter model. With the additive duality function
+$H(s,A)=1\{s_v=\mathtt{true}\text{ for some }v\in A\}$, the voter model and the coalescing walks
+are dual kernels (shared library): the probability that some vertex of $A$ has colour
+\texttt{true} after $t$ rounds from $s$ equals the probability that the coalescing walks started
+from $A$ occupy, after $t$ steps, some vertex where $s$ has colour \texttt{true}.
+\end{theorem}
+\begin{proof}\leanok
+In one round, $s\circ r$ takes the value \texttt{true} on $A$ iff $s$ takes it on $r(A)$; one-step
+duality holds at every time.
+\end{proof}
+\begin{lemma}[Rounds are independent and uniform]\label{lem:wf-rounds}
+\lean{Voter.independent_wfKernel_expect,Voter.iterate_wfKernel_eq_expList}\leanok\uses{def:backward,lem:product}
+Under Wright--Fisher sampling a round is uniform on $V\to V$, so the $T$-step
+configuration kernel is the average over $T$ independent uniform rounds.
+\end{lemma}
+\begin{proof}\leanok
+The product weights are all $n^{-n}$; induct on $T$, peeling off the first round.
+\end{proof}
+\begin{lemma}[Meeting probability]\label{lem:meeting}
+\lean{Voter.avg_maps_agree,Voter.avg_coord_disagree,Voter.expList_backward_indicator,Voter.expList_backward_ne}\leanok\uses{lem:wf-rounds}
+Two coordinates of a uniform map $V\to V$ agree with probability $1/n$. Hence the
+backward walks from two distinct vertices have not met after $T$ rounds with
+probability exactly $(1-1/n)^T$.
+\end{lemma}
+\begin{proof}\leanok
+Peel off the first round, swap it with the remaining average, and multiply by the
+one-round probability of not meeting; induct on $T$.
+\end{proof}
+\begin{theorem}[Consensus time]\label{thm:consensus-time}
+\lean{Voter.disagreement_runRounds_le,Voter.iterate_disagreement_le,Voter.voter_consensus_whp}\leanok\uses{lem:duality,lem:wf-rounds,lem:meeting}
+The probability that no consensus is reached after $T$ rounds is at most
+$(n-1)(1-1/n)^T$. Consequently consensus is reached within $2n\log n$ rounds with
+probability at least $1-1/n$.
+\end{theorem}
+\begin{proof}\leanok
+Consensus holds once every backward walk has met the walk of a fixed vertex; apply the
+union bound over the other $n-1$ vertices and the meeting probability, then
+$(1-1/n)^T\le e^{-T/n}\le n^{-2}$ for $T\ge 2n\log n$.
+\end{proof}
+
+\section{Self-loops, the lazy voter and Wright--Fisher (VOT-2)}
+\begin{lemma}[Propagation through the kernel support]\label{lem:kernel-propagation}
+\lean{Voter.exists_weight_pos,Voter.propagate_kernel_region,Voter.kernelPossible_consensus_of_selfLoop,Voter.consensus_tendsto_of_selfLoop}\leanok\uses{lem:propagation,lem:21,thm:generic-absorption}
+Call a round possible for $H$ when every vertex samples a vertex of positive weight in its
+row. On a connected graph whose edges are charged by $H$, a monochromatic region in which
+every vertex charges a vertex of the region grows to consensus through possible rounds.
+If $H_{vv}>0$ for one vertex $v$, the region $\{v\}$ qualifies, so nonconsensus probability
+tends to zero, bipartite graphs included.
+\end{lemma}
+\begin{proof}\leanok
+As in Lemma~2.1: a boundary vertex copies its neighbour in the region, vertices of the region
+copy inside it, and all other vertices copy any vertex of positive weight. Possible rounds
+have positive probability, and the finite-chain absorption theorem applies.
+\end{proof}
+\begin{theorem}[Remark, p.~254]\label{thm:selfloop}
+\lean{Voter.eventualColor_eq_whiteMass_of_tendsto,Voter.consensus_probability_of_selfLoop,Voter.color_consensus_probability_of_selfLoop}\leanok\uses{lem:kernel-propagation,lem:22,thm:colors}
+On a connected graph, bipartite or not, if $H$ charges every edge and $H_{vv}>0$ for some
+vertex $v$, then consensus in colour $c$ has probability $\sum_{i:s(i)=c}\pi_i$ for every
+stationary $\pi$.
+\end{theorem}
+\begin{proof}\leanok
+Lemma~2.2 only needs nonconsensus probability to vanish; then project colours as in
+Section~2.3.
+\end{proof}
+\begin{theorem}[Lazy voter]\label{thm:lazy}
+\lean{Dynamics.Kernel.lazy,Dynamics.Kernel.lazyNeighbor,Dynamics.Kernel.lazy_weight,Dynamics.Kernel.lazyNeighbor_weight,Dynamics.Kernel.lazy_stationary_iff,Dynamics.Kernel.lazy_selfLoop_pos,Dynamics.Kernel.lazy_weight_pos,Voter.lazy_consensus_probability,Voter.lazyNeighbor_consensus_probability}\leanok\uses{thm:selfloop,cor:22}
+The lazy kernel $(I+H)/2$ has the stationary distributions of $H$ and positive self-loops.
+On any connected graph the lazy voter $(I+D^{-1}A)/2$ reaches consensus in colour $c$ with
+probability $\sum_{i:s(i)=c} d_i/2m$.
+\end{theorem}
+\begin{proof}\leanok
+Apply the Remark to $(I+H)/2$; for uniform neighbour sampling use the degree distribution.
+\end{proof}
+\begin{theorem}[Neutral Wright--Fisher fixation]\label{thm:wright-fisher}
+\lean{Voter.wfKernel_pos,Voter.wfKernel_stationary,Voter.uniform_prob_eq_card,Voter.top_not_colorable_two,Voter.wrightFisher_fixation}\leanok\uses{thm:colors,thm:selfloop,def:backward}
+If every offspring picks a uniform parent, itself included, allele $a$ fixes with probability
+$c_a/n$, where $c_a$ is its initial number of copies.
+\end{theorem}
+\begin{proof}\leanok
+The uniform distribution is stationary and every entry is positive. For $n\ge 3$ the
+complete graph is nonbipartite and Section~2.3 applies; for every $n$ the Remark applies.
+\end{proof}
+\begin{definition}[Wright--Fisher on allele counts]\label{def:wf-counts}
+\lean{Voter.wfCountKernel,Voter.wfCountKernel_weight,Voter.colorCount}\leanok\uses{def:lumps-shared}
+In a population of $n$, an allele present in $x$ copies has $\mathrm{Bin}(n,x/n)$ copies in the
+next generation. For a configuration $s$, $c_a(s)$ is the number of vertices of colour $a$.
+\end{definition}
+\begin{theorem}[The voter model on $K_n$ with self-loops is Wright--Fisher on counts]\label{thm:wf-counts}
+\lean{Voter.transition_wfKernel_lumps,Voter.allColor_eq_ite,Voter.wfCountKernel_fixation_count,Voter.wfCountKernel_fixation}\leanok\uses{def:wf-counts,def:backward,thm:wright-fisher}
+Under Wright--Fisher sampling, for every finite set of colours, the number of vertices of colour
+$a$ is the Wright--Fisher chain on counts: one round from a configuration with $c_a=x$ leads to
+$\mathrm{Bin}(n,x/n)$ vertices of colour $a$. Hence, for $n\ge1$, the Wright--Fisher chain on
+counts fixes from $x$ copies with probability $x/n$.
+\end{theorem}
+\begin{proof}\leanok
+After a round with sampled parents $r$, vertex $v$ has colour $a$ iff $s(r(v))=a$; these are
+independent Bernoulli coins with parameter $c_a(s)/n$, and their number of heads is binomial.
+Fixation transfers through the lumping from Theorem~\ref{thm:wright-fisher}, applied to a
+configuration with $x$ copies.
+\end{proof}
+
+\section{Section 2.4 on connected graphs: meeting time and $O(n^3\log n)$ consensus}\label{sec:kms-meeting-time}
+Theorem~2.5 of Hassin and Peleg (Theorem~8 of the survey of Becchetti, Clementi and Natale,
+\emph{Consensus dynamics: an overview}, SIGACT News 2020) is formalized for the lazy voter, with
+the meeting-time argument of Kanade, Mallmann-Trenn and Sauerwald, \emph{On coalescence time in
+graphs} (SODA 2019), Proposition~B.9 ($t_{\mathrm{meet}}\le 4t_{\mathrm{hit}}$). For the
+synchronous voter with plain uniform-neighbour sampling, Theorem~8 of the survey holds on
+nonbipartite graphs, or for a lazy walk (on a bipartite graph an alternating colouring alternates
+forever); this section formalizes the lazy
+version, and Section~\ref{sec:hp-plain-walk} the plain walk on nonbipartite graphs
+(\href{../../FORMALIZATION_DIFFERENCES.md#41-survey-theorem-8-the-lazy-walk-is-formalized}{details}).
+\begin{definition}[Two-token walk, lazy sampling]\label{def:pairwalk}
+\lean{Voter.pairWalk,Voter.leftRounds}\leanok\uses{def:backward,thm:lazy}
+For a sampling kernel $H$, two tokens move with the rounds of the voter dynamics: the
+token at $x$ moves to $r(x)$, where $r$ is drawn from the independent product of the rows
+of $H$. Off the diagonal the tokens make independent $H$-steps; on the diagonal they move
+together. The lazy kernel of a graph samples the vertex itself with probability $1/2$ and
+otherwise a uniformly random neighbour. Rounds can also be composed on the left,
+$W\mapsto r\circ W$.
+\end{definition}
+\begin{lemma}[Duality for every kernel]\label{lem:duality-general}
+\lean{Dynamics.Distribution.independent_expect_pair,Voter.iterate_transition_eq_leftRounds,Voter.iterate_leftRounds_pair,Voter.iterate_disagreement_le_pairWalk}\leanok\uses{def:pairwalk,lem:duality}
+For every sampling kernel, the probability that no consensus is reached after $T$ rounds
+is at most the sum over $v\neq u_0$ of the probability that the tokens started at $v$ and
+$u_0$ are apart after $T$ steps.
+\end{lemma}
+\begin{proof}\leanok
+The voter dynamics on maps started from the identity composes the rounds on the right;
+composing them on the left gives the same finite-time expectations, since the rounds are
+independent and identically distributed (induction on $T$, exchanging two finite
+expectations). The left composition read at two vertices is the two-token walk. Conclude
+with the pointwise union bound of Theorem~\ref{thm:consensus-time}.
+\end{proof}
+\begin{theorem}[Hassin--Peleg Theorem 2.4, tail form]\label{thm:hp24}
+\lean{Voter.pairWalk_iterate_outside_mul_le,Voter.iterate_disagreement_le_of_meeting}\leanok\uses{lem:duality-general}
+If from every pair of vertices the tokens are apart after $T_0$ steps with probability at
+most $1/2$, then consensus fails after $kT_0$ rounds with probability at most
+$(n-1)2^{-k}$.
+\end{theorem}
+\begin{proof}\leanok
+The diagonal is absorbing, so the probabilities of being apart are submultiplicative in
+blocks of $T_0$ steps; apply Lemma~\ref{lem:duality-general}.
+\end{proof}
+\begin{lemma}[Hitting times of the lazy walk; Fact 2.3]\label{lem:hitting}
+\lean{Voter.le_zero_of_lapMatrix_le,Voter.exists_hitting,Voter.hitting,Voter.hitting_nonneg,Voter.hitting_symm,Voter.hitting_add_hitting_le}\leanok
+On a connected graph with Laplacian $L$ and $\mathrm{vol}=\sum_z d_z$, the system
+$h(y)=0$, $(Lh)(x)=2d_x$ for $x\neq y$ has a nonnegative solution $h_y$, the expected
+hitting time of $y$ for the lazy walk. It satisfies
+$\sum_z d_z h_y(z)-\mathrm{vol}\,h_y(x)=\sum_z d_z h_x(z)-\mathrm{vol}\,h_x(y)$ and
+$h_y(x)+h_x(y)\le 4\,\mathrm{vol}\,(n-1)\le 4n^3$.
+\end{lemma}
+\begin{proof}\leanok
+The maximum principle makes the linear system injective, hence surjective. The identity is
+the symmetry of $L$. For the bound, $\psi=h_y-h_x$ has energy
+$\psi^\top L\psi=2\,\mathrm{vol}\,(h_y(x)+h_x(y))$; apply Cauchy--Schwarz along a path from
+$x$ to $y$.
+\end{proof}
+\begin{lemma}[Sequential and synchronous walks]\label{lem:sequential}
+\lean{Voter.seqSurvival,Voter.seqSurvival_mul_le,Voter.iterate_outside_succ_le,Voter.iterate_outside_le_three_quarters}\leanok\uses{def:pairwalk}
+Let the two tokens move one at a time, meeting being checked after each move. If a
+nonnegative potential $F$ drops by one in expectation under a step of either token, the
+sequential walks are apart after $T$ steps with probability at most $F/T$. For a lazy
+kernel, the synchronous tokens are apart after $T+1$ steps with probability at most the
+average of the indicator of starting apart and the sequential survival; hence at most $3/4$
+once $T\ge 2\sup F$.
+\end{lemma}
+\begin{proof}\leanok
+Two inductions on $T$. When the first token lands on the old position of the second, the
+second stays put with probability at least $1/2$.
+\end{proof}
+\begin{theorem}[Meeting time of lazy walks; Lemma 2.4]\label{thm:meeting-lazy}
+\lean{Voter.meetingPotential,Voter.lazy_meeting_core,Voter.lazy_meeting_le_half,Voter.lazy_apart_le_pow,Voter.lazy_meeting_le_pow}\leanok\uses{lem:hitting,lem:sequential,thm:hp24}
+On a connected graph with $n$ vertices, two lazy walks are apart after
+$3(16n^3+1)\le 51n^3$ steps with probability at most $1/2$, and after $51kn^3$ steps with
+probability at most $2^{-k}$, from every pair of start vertices.
+\end{theorem}
+\begin{proof}\leanok
+Apply Lemma~\ref{lem:sequential} to the potential $h_y(x)-\sum_z d_z h_y(z)/\mathrm{vol}+4n^3$
+of Lemma~\ref{lem:hitting}, bounded by $8n^3$, then submultiplicativity.
+\end{proof}
+\begin{theorem}[Hassin--Peleg Theorem 2.5; Survey Theorem 8]\label{thm:hp25}
+\lean{Voter.card_sub_one_mul_half_pow_le,Voter.lazy_voter_consensus_whp}\leanok\uses{thm:meeting-lazy,lem:duality-general}
+On every connected graph with $n$ vertices and from every initial colouring, the lazy voter
+dynamics reaches consensus within $255\,n^3\log n$ rounds with probability at least $1-1/n$.
+\end{theorem}
+\begin{proof}\leanok
+With $k=\lfloor T/(51n^3)\rfloor$, Lemma~\ref{lem:duality-general} and
+Theorem~\ref{thm:meeting-lazy} bound the failure probability by $(n-1)2^{-k}\le 1/n$.
+\end{proof}
+
+\section{Section 2.4 for the plain walk: the bipartite double cover}\label{sec:hp-plain-walk}
+Hassin and Peleg's own setting is the plain synchronous voter, in which every vertex copies a
+uniformly random neighbour, on a connected nonbipartite graph. Their Lemma~2.4 bounds the
+meeting time through the bipartite double cover $\tilde G$, quoting Tetali and Winkler
+(\emph{Simultaneous reversible Markov chains}, 1993). We follow the reduction to $\tilde G$, but
+prove the meeting bound with the potential of Coppersmith, Tetali and Winkler
+(\emph{Collisions among random walks on a graph}, SIAM J.\ Discrete Math.\ 1993) on $\tilde G$.
+The proof of Lemma~2.4 uses $\mathrm{Diam}(\tilde G)\le n$; the diameter of $\tilde G$ can be
+$2n-3$ (a path ending in a triangle), and $\mathrm{Diam}(\tilde G)\le 2n-1$ only changes the
+constant, so the lemma is unaffected. Our route does not use the diameter
+(\href{../../FORMALIZATION_DIFFERENCES.md#43-the-plain-walk-on-connected-nonbipartite-graphs-lemma-24-and-theorem-25}{details}).
+Hitting times $h$ are those of Lemma~\ref{lem:hitting}, twice the hitting times of the plain walk.
+\begin{definition}[Bipartite double cover]\label{def:double-cover}
+\lean{Voter.doubleCover,Voter.doubleCover_adj,Voter.doubleCoverFlip,Voter.doubleCover_degree,Voter.doubleCover_degree_pos,Voter.volume_doubleCover}\leanok\uses{def:step}
+The graph $\tilde G=G\times K_2$ has vertices $(a,i)$, $a\in V$, $i\in\{0,1\}$, and
+$(a,i)\sim(b,j)$ iff $a\sim b$ in $G$ and $i\neq j$. Swapping the layers is an automorphism,
+degrees are those of $G$, and $\mathrm{vol}\,\tilde G=2\,\mathrm{vol}\,G$.
+\end{definition}
+\begin{lemma}[Connectivity of the double cover]\label{lem:double-cover-connected}
+\lean{Voter.doubleCover_reachable_of_walk,Voter.doubleCover_reachable_flip,Voter.doubleCover_connected}\leanok\uses{def:double-cover}
+If $G$ is connected and not $2$-colourable, then $\tilde G$ is connected.
+\end{lemma}
+\begin{proof}\leanok
+Walks of $G$ lift to $\tilde G$, flipping the layer at every step. If $\tilde G$ were
+disconnected, ``$(w,0)$ is reachable from $(x_0,0)$'' would be a proper $2$-colouring of $G$.
+\end{proof}
+\begin{lemma}[Hitting times on the double cover]\label{lem:hitting-flip}
+\lean{Voter.hitting_unique,Voter.hitting_doubleCover_flip,Dynamics.Kernel.uniformNeighbor_expect,Voter.uniformNeighbor_expect_hitting,Voter.uniformNeighbor_doubleCover_expect}\leanok\uses{lem:hitting,def:double-cover,lem:double-cover-connected,cor:22}
+The hitting-time system has a unique solution, so the hitting times of $\tilde G$ satisfy
+$\tilde h_{(y,1-j)}(x,1-i)=\tilde h_{(y,j)}(x,i)$. A plain step away from $y$ lowers $h_y$ by $2$
+in expectation, and a plain step of $\tilde G$ from $(x,i)$ is a plain step of $G$ from $x$
+followed by a flip of the layer.
+\end{lemma}
+\begin{proof}\leanok
+Swapping the layers maps solutions to solutions; the maximum principle gives uniqueness. The
+first-step equation is the row $x$ of the Laplacian system.
+\end{proof}
+\begin{lemma}[Additive drift for two tokens]\label{lem:additive-drift}
+\lean{Voter.pairWalk_apart_mul_le}\leanok\uses{def:pairwalk}
+If a nonnegative potential $F$ drops by at least $c$ in expectation under one step of the
+two-token walk from every pair of distinct vertices, then
+$cT\cdot\Pr[\text{apart after }T\text{ steps}]\le F$.
+\end{lemma}
+\begin{proof}\leanok
+Truncate $F$ to $0$ on the diagonal, show
+$\mathbb E[F'_T]+c\sum_{t<T}\Pr[\text{apart at }t]\le F'$ by induction on $T$, and use that
+being apart is antitone in $t$.
+\end{proof}
+\begin{lemma}[Exact drift of the potential]\label{lem:plain-drift}
+\lean{Voter.plainPotential,Voter.doubleCover_hitting_le,Voter.plainPotential_nonneg,Voter.plainPotential_le,Voter.doubleCover_hitting_sum_flip,Voter.meetingPotential_doubleCover_flip,Voter.expect_meetingPotential_fst,Voter.expect_meetingPotential_snd,Voter.plainPotential_drift}\leanok\uses{lem:hitting-flip,thm:meeting-lazy}
+Let $\Phi$ be the Coppersmith--Tetali--Winkler potential of $\tilde G$ (as in
+Theorem~\ref{thm:meeting-lazy}) and $\Psi(x,y)=\Phi((x,0),(y,0))$. Every hitting time of
+$\tilde G$ is at most $16n^3$, $0\le\Psi\le 32n^3$, and for $x\neq y$ one synchronous plain step
+of the two tokens lowers $\Psi$ by exactly $4$ in expectation.
+\end{lemma}
+\begin{proof}\leanok
+The bound is the commute bound of Lemma~\ref{lem:hitting} on $\tilde G$ ($2n$ vertices, volume
+at most $2n^2$). A synchronous step at $(x,y)$ is, on $\tilde G$, a move of the first token from
+$(x,0)$ to layer $1$ followed by a move of the second token from $(y,0)$ to layer $1$. Between
+the two moves the tokens lie in different layers, hence are distinct, and each move lowers
+$\Phi$ by $2$. The layer symmetry of Lemma~\ref{lem:hitting-flip} returns both tokens to
+layer $0$.
+\end{proof}
+\begin{theorem}[Meeting time of plain walks; Lemma 2.4]\label{thm:meeting-plain}
+\lean{Voter.plain_apart_mul_le,Voter.plain_meeting_core,Voter.plain_apart_le_pow,Voter.plain_meeting_le_half}\leanok\uses{lem:additive-drift,lem:plain-drift,lem:double-cover-connected,thm:hp24}
+On a connected nonbipartite graph with $n$ vertices, two synchronous plain walks are apart after
+$T$ steps with probability at most $8n^3/T$; hence after $16n^3$ steps with probability at most
+$1/2$, and after $16kn^3$ steps with probability at most $2^{-k}$, from every pair of start
+vertices.
+\end{theorem}
+\begin{proof}\leanok
+Lemma~\ref{lem:additive-drift} with $c=4$ and Lemma~\ref{lem:plain-drift} give
+$4T\cdot\Pr[\text{apart}]\le 32n^3$; then submultiplicativity in blocks.
+\end{proof}
+\begin{theorem}[Hassin--Peleg Theorem 2.5, plain walk; Survey Theorem 8 with the nonbipartiteness hypothesis]\label{thm:hp25-plain}
+\lean{Voter.plain_disagreement_le,Voter.plain_voter_consensus_whp}\leanok\uses{thm:meeting-plain,lem:duality-general,thm:hp24,thm:hp25}
+On every connected nonbipartite graph with $n$ vertices and from every initial colouring, the
+plain voter dynamics fails to reach consensus after $16kn^3$ rounds with probability at most
+$(n-1)2^{-k}$, and reaches consensus within $80\,n^3\log n$ rounds with probability at least
+$1-1/n$.
+\end{theorem}
+\begin{proof}\leanok
+As for Theorem~\ref{thm:hp25}, with $k=\lfloor T/(16n^3)\rfloor$ and
+Theorem~\ref{thm:meeting-plain}.
+\end{proof}
+
+\section{Consensus time via conductance (VOT-5)}\label{sec:bgkm-conductance}
+Source: Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, \emph{Bounds on the voter model in
+dynamic networks}, ICALP 2016, arXiv:1603.01895 (BGKM16). The process is the lazy voter
+$(I+D^{-1}A)/2$ of Theorem~\ref{thm:lazy}.
+
+Lemma~2.1 of BGKM16 is formalized with its sum over the minority side, which is what its proof
+gives, and Lemma~2.4 with the probability $1-1/n^2$ given by its proof; these details do not
+affect the paper's results
+(\href{../../FORMALIZATION_DIFFERENCES.md#51-lemma-21-of-bgkm16-the-sum-over-the-minority-side}{details
+on Lemma~2.1},
+\href{../../FORMALIZATION_DIFFERENCES.md#5-consensus-time-via-conductance-berenbrinkgiakkoupiskermarrecmallmann-trenn}{details
+on Lemma~2.4} in Section~5.5 there).
+\begin{definition}[Volume, conductance, minority side, potential]\label{def:conductance}
+\lean{Voter.vol,Voter.conductance,Voter.discordant,Voter.minority,Voter.potential,Voter.dynamicLazy}\leanok
+$\mathrm{vol}(S)=\sum_{u\in S}d_u$; the conductance $\varphi(G)$ is the minimum of
+$|\mathrm{cut}(U,V\setminus U)|/\mathrm{vol}(U)$ over $0<\mathrm{vol}(U)\le m$; $\lambda_u$ is the
+number of neighbours of $u$ with another opinion; for two opinions $s_t$ is the side of smaller
+volume and $\Psi=\sqrt{\mathrm{vol}(s_t)}$.
+\end{definition}
+\begin{lemma}[Independent coordinates]\label{lem:indep}
+\lean{Dynamics.Distribution.independent_expect_update,Dynamics.Distribution.independent_expect_mul_of_update,Dynamics.Distribution.independent_expect_sum_sq,Dynamics.Distribution.independent_expect_sum_cube,Voter.independent_expect_comp_sum_le}\leanok
+Resampling one coordinate of an independent point does not change its law. Consequently
+centred coordinate functions have additive second and third moments, and if replacing each
+coordinate function improves $\mathbb{E}f(z+\cdot)$ for all admissible $z$, then the replacement of
+all of them improves $\mathbb{E}f(c+\sum_i g_i(x_i))$ (BGKM16 Lemma~A.1).
+\end{lemma}
+\begin{proof}\leanok
+Reindex the pairs $(x,a)$ by $(x[i\mapsto a],x_i)$; induct over the set of replaced coordinates.
+\end{proof}
+\begin{lemma}[BGKM16 Lemma~2.1, formalized form]\label{lem:bgkm-21}
+\lean{Voter.potential_drift,Voter.potential_drift_conductance,Voter.expect_sqrt_le_comp,Voter.expect_compSum_sq_ge,Voter.expect_compSum_cube_le,Voter.sqrt_add_le_taylor,Voter.sqrt_chord}\leanok\uses{def:conductance,lem:indep,thm:lazy}
+If $s_t\neq\emptyset$, then
+$\mathbb{E}[\Psi_{t+1}\mid s_t]\le\Psi-\sum_{u\in s_t}\lambda_u d_u/(32\Psi^3)
+\le\Psi-d_{\min}\varphi/(32\Psi)$. The paper prints the sum over all of $V$; its proof gives the sum over $s_t$, which is the
+form used in the proof of Lemma~2.2 and formalized here (as printed, the inequality does not
+hold on the star $K_{1,15}$;
+\href{../../FORMALIZATION_DIFFERENCES.md#51-lemma-21-of-bgkm16-the-sum-over-the-minority-side}{details}).
+\end{lemma}
+\begin{proof}\leanok
+$\Psi_{t+1}$ is at most the root of the new volume $P+\sum_u X_u$ of the opinion of $s_t$.
+Replace $X_u$ for $u\notin s_t$ by $Y_u=\lambda_u\mathbf{1}[\text{move}]$ (concavity of
+$\sqrt{\cdot}$), expand $\sqrt{P+x}$ to third order, and use $\mathbb{E}\Delta'=0$,
+$\mathbb{E}\Delta'^2\ge\sum_{s_t}\lambda_ud_u/4$, $\mathbb{E}\Delta'^3\le0$. The conductance gives
+$\sum_{s_t}\lambda_ud_u\ge d_{\min}\varphi\,\mathrm{vol}(s_t)$.
+\end{proof}
+\begin{theorem}[BGKM16 Lemma~2.2 and Theorem~1.1~(i), two opinions]\label{thm:bgkm-two}
+\lean{Voter.lazy_consensus_of_minority,Voter.lazy_consensus_conductance,Voter.lazy_expected_consensus_time,Voter.dynamic_consensus_conductance,Voter.sum_iterate_le_of_block}\leanok\uses{lem:bgkm-21}
+If $128\,\mathrm{vol}(s_0)\le d_{\min}\varphi T$, the opinions still disagree at time $T$ with
+probability at most $1/2$; in particular after $128m/(d_{\min}\varphi)$ rounds, and the expected
+consensus time is at most twice that. On dynamic graphs with fixed degrees the same holds once
+$128\,\mathrm{vol}(s_0)\le d_{\min}\sum_{t<T}\varphi_t$.
+\end{theorem}
+\begin{proof}\leanok
+The drift lemma of the shared library (FND-5) with drift $d_{\min}\varphi_t/32$; restarting
+bounds the expected time.
+\end{proof}
+\begin{theorem}[BGKM16 Theorem~1.1~(i), any number of opinions]\label{thm:bgkm-many}
+\lean{Voter.phase_step,Voter.level_time_le,Voter.expected_time_many_bound,Voter.lazy_expected_consensus_time_many,Voter.lazy_consensus_conductance_many}\leanok\uses{thm:bgkm-two,thm:colors}
+There is a constant $b$ such that the expected consensus time is at most $b\,m/(d_{\min}\varphi)$
+and consensus holds within $b\,m/(d_{\min}\varphi)$ rounds with probability at least $1/2$, for
+every number of opinions.
+\end{theorem}
+\begin{proof}\leanok
+Project each opinion to the two-opinion process ``$i$ against the rest''. From $\ell\le\theta$
+opinions, after $384\,\mathrm{vol}(V)/(\theta d_{\min}\varphi)$ rounds at most $5\theta/6$
+remain with probability at least $1/3$ (BGKM16 Lemma~2.3). Summing over the levels
+$\theta_j=n(5/6)^j$ gives a geometric series; Markov's inequality gives the probability form.
+\end{proof}
+\begin{lemma}[Multiplicative drift of the potential]\label{lem:bgkm-mul}
+\lean{Voter.potential_drift_mul,Voter.sq_conductance_mul_vol_le,Voter.one_le_potential,Voter.potential_le_card}\leanok\uses{lem:bgkm-21}
+On a graph with $n$ vertices and conductance $\varphi$, from every two-opinion configuration,
+$\mathbb{E}[\Psi_{t+1}\mid s_t]\le(1-\varphi^2/(32n))\,\Psi(s_t)$. Moreover $1\le\Psi\le n$
+before consensus.
+\end{lemma}
+\begin{proof}\leanok
+$\lambda_ud_u\ge\lambda_u^2$ and Cauchy--Schwarz over the at most $n$ vertices of $s_t$ give
+$\sum_{s_t}\lambda_ud_u\ge(\sum_{s_t}\lambda_u)^2/n\ge\varphi^2\Psi^4/n$; insert this into
+Lemma~\ref{lem:bgkm-21}. Volumes are integers and $\mathrm{vol}(s_t)\le m\le n^2$.
+\end{proof}
+\begin{theorem}[BGKM16 Lemma~2.4 and Theorem~1.1~(ii)]\label{thm:bgkm-sq}
+\lean{Voter.lazy_consensus_conductance_sq,Voter.dynamic_consensus_conductance_sq,Voter.lazy_consensus_conductance_sq_many,Voter.dynamic_consensus_conductance_sq_many,Voter.lazy_expected_consensus_time_sq,Voter.iterateSeq_pos_le_of_mul_drift,Voter.prod_one_sub_le}\leanok\uses{lem:bgkm-mul,thm:colors}
+If $96\,n\ln n\le\sum_{t<T}\varphi_t^2$ (static graph: $96\,n\ln n\le\varphi^2T$), the opinions
+still disagree at time $T$ with probability at most $1/n^2$ for two opinions and at most $1/n$
+for any number of opinions, on static graphs and on dynamic graphs with fixed degrees. On a static
+graph the expected consensus time is at most $2T$.
+\end{theorem}
+\begin{proof}\leanok
+The multiplicative drift lemma of the shared library (FND-5) gives
+$\Pr(\Psi_T>0)\le\Psi(s_0)\prod_{t<T}(1-\varphi_t^2/(32n))\le n\cdot e^{-3\ln n}$. For many
+opinions apply this to each projection ``$i$ against the rest'' (the projection commutes with a
+round, whatever graph the adversary chooses) and take a union bound over the at most $n$ opinions
+present initially; restarting bounds the expected time.
+\end{proof}
+\begin{theorem}[BGKM16 Theorem~1.1]\label{thm:bgkm-min}
+\lean{Voter.lazy_consensus_conductance_min,Voter.dynamic_consensus_conductance_min}\leanok\uses{thm:bgkm-two,thm:bgkm-many,thm:bgkm-sq}
+The consensus time is at most $\min\{\tau,\tau'\}$ with probability at least $1/2$: on a static
+graph for every number of opinions, with $\tau=b\,m/(d_{\min}\varphi)$ and
+$\tau'=b\,n\ln n/\varphi^2$ for a constant $b$; on a dynamic graph with fixed degrees for two
+opinions, with $\tau$ the first time with $d_{\min}\sum_{t<\tau}\varphi_t\ge128\,\mathrm{vol}(s_0)$
+and $\tau'$ the first time with $\sum_{t<\tau'}\varphi_t^2\ge96\,n\ln n$.
+\end{theorem}
+\begin{proof}\leanok
+Combine Theorems~\ref{thm:bgkm-two}, \ref{thm:bgkm-many} and \ref{thm:bgkm-sq}, using
+$1/n\le1/2$ for $n\ge2$; with one vertex there is nothing to agree on.
+\end{proof}
+
+\section{Examples and scope}
+\begin{lemma}[Triangle and a nonuniform matrix]\label{lem:examples}
+\lean{Voter.Examples.triangle_one_white,Voter.Examples.biased_stationary}\leanok\uses{cor:22,lem:23}
+One white vertex on a triangle wins with probability $1/3$.
+The stochastic matrix whose two rows are $(1/3,2/3)$ has stationary
+weights $(1/3,2/3)$, providing a nonuniform invariant example.
+\end{lemma}
+\begin{lemma}[Wright--Fisher sampling]\label{lem:wf}
+\lean{Voter.Examples.wrightFisher,Voter.Examples.wrightFisher_stationary,Voter.Examples.wrightFisher_one_third}\leanok\uses{thm:21}
+On three individuals, let every offspring pick a uniform parent, itself included.
+This kernel has self-loops, so it is supported beyond the edges of the triangle.
+Theorem~2.1 still applies, and one allele copy fixes with probability $1/3$.
+\end{lemma}
+\begin{lemma}[Bipartite two-cycle]\label{lem:cycle}
+\lean{Voter.Examples.twoVertex_unique_neighbor,Voter.Examples.twoVertex_flip,Voter.Examples.twoVertex_cycle,Voter.Examples.twoVertex_never_consensus}\leanok\uses{def:step}
+On the two-vertex graph, every vertex must copy the other vertex.
+The alternating coloring flips each round and returns after two rounds;
+neither coloring is constant. Thus connectedness alone is insufficient.
+\end{lemma}
+Hassin--Peleg Theorem~2.5 is formalized for the lazy walk on every connected graph
+(Theorem~\ref{thm:hp25}) and for the plain walk on connected nonbipartite graphs
+(Theorem~\ref{thm:hp25-plain}). Dynamic networks and extremal coalition results are future work
+beyond this milestone. The Chernoff bounds of the 3-Majority development are now in the shared
+\texttt{dynamics} package (\texttt{Dynamics/Chernoff.lean}).

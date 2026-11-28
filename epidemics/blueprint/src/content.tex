@@ -1,0 +1,1495 @@
+% Blueprint for the package `epidemics`, with its two libraries: `Epidemics` (namespace
+% `Epidemics`, files Epidemics/*.lean) and `RumorSpread` (namespace `RumorPush`, files
+% RumorSpread/*.lean; its sections mirror latex/rumor_push.tex lemma-for-lemma). Every statement
+% carries \lean{...} / \leanok / \uses{...} tags matched to the Lean declarations.
+
+\begin{abstract}
+We formalize the pathwise correspondence between the Reed--Frost (Independent Cascade) epidemic
+and bond percolation, after Kempe, Kleinberg and Tardos: with one coin per edge, the nodes
+infected in round $t$ are exactly those at distance $t$ from the initial set in the graph of
+open edges. Consequently the final outbreak is the set of nodes connected to the initial set by
+open edges, and with i.i.d.\ Bernoulli$(p)$ coins the probability of eventual infection is a
+bond-percolation connection probability. Below the threshold, on graphs of maximum degree $d$ with
+$p(d-1)\le1-\varepsilon$, every cluster has at most $(10/\varepsilon^2)\log n$ vertices with
+probability at least $1-1/n$ (Becchetti et al.), so a subcritical Reed--Frost epidemic stays
+small and dies out within $O(\log n)$ rounds. We then formalize the supercritical phase of the
+Erd\H{o}s--R\'enyi random graph $G(n,(1+\varepsilon)/n)$ (bond percolation on $K_n$) by the
+depth-first-search argument of Krivelevich and Sudakov: with probability at least $1-C/n$ there is
+a path of length $\varepsilon^2 n/5$ and a component of $\varepsilon n/2$ vertices; read through
+the coupling, a Reed--Frost epidemic on $K_n$ with $R_0=pn>1$ infects $\Omega(n)$ nodes with
+probability $\Omega(1)$. The development is in the finite layer of the shared \texttt{dynamics}
+package.
+
+We also formalize the deterministic Kermack--McKendrick SIR model: for every solution of
+$s'=-\beta si$, $i'=\beta si-\gamma i$, $r'=\gamma i$ on $[0,\infty)$ with $r(0)=0$, the threshold
+theorem ($i$ initially increases iff $R_0s(0)>1$, with $R_0=\beta/\gamma$), the epidemic peak, and
+the final-size equation $s_\infty=s(0)e^{-R_0(1-s_\infty)}$, following Hethcote (SIAM Review
+2000, Theorem~2.1). This part uses Mathlib's real analysis.
+
+We also formalize an elementary proof that push, pull and push--pull on $K_n$, with every node
+calling a uniformly random node among the other $n-1$ and from one informed node, inform all
+nodes within $O(\log n)$ rounds with probability at least $1-2/n$ (library \texttt{RumorSpread},
+Sections~\ref{sec:model} to~\ref{sec:pull}); the only concentration tool is an exponential-moment
+induction for adaptive Bernoulli trials.
+
+We also formalize the upper bounds of Doerr and Kostrygin's analysis of general rumor-spreading
+processes (\emph{Randomized rumor spreading revisited}, ICALP 2017): the exponential growth and
+shrinking regimes and the total spreading time $\log_{1+\gamma}n+\frac1\rho\ln n+O(1)$, with
+exponential tails. For Lemma~20 of that paper we formalize the one-round estimate of its proof
+and a path statement that also counts the rounds spent below the threshold.
+
+We also formalize the duality between the coalescing-branching random walk (COBRA) and the BIPS
+epidemic of Cooper, Radzik and Rivera (Theorem~4), pathwise and by time reversal of i.i.d.\ rounds,
+and their bounds on the COBRA cover time on regular expanders: $O(\log n/(1-\lambda)^3)$ when
+$1-\lambda\ge C_0\sqrt{\log n/n}$ (Theorems~1 and~2), and $O(\log n)$ with branching factor
+$1+\rho$ for constant $\lambda<1$ and $\rho>0$ (Theorem~3), with high probability and in
+expectation.
+\end{abstract}
+
+\section{The model}\label{sec:kkt-live-edge}
+This section and the three following ones (distances, pathwise layers, random coins) formalize
+the live-edge coupling of Kempe, Kleinberg and Tardos (KDD 2003) for the Independent Cascade
+model, also Theorem~A.3 of Becchetti, Clementi, Denni, Pasquale, Trevisan and Ziccardi
+(arXiv:2103.16398).
+
+\begin{definition}[Percolated graph and epidemic]\label{def:reedfrost}
+\lean{Epidemics.perc,Epidemics.SIR,Epidemics.step,Epidemics.run,Epidemics.setDist}\leanok
+Every edge $e$ of a finite graph $G$ carries a coin $\omega(e)\in\{\mathrm{true},\mathrm{false}\}$;
+the percolated graph $G_\omega$ keeps the edges whose coin is true. In one round, a susceptible node
+becomes infected if it has an infected neighbour across an open edge, and every infected node
+recovers. Initially the set $I_0$ is infected and nobody is recovered. We write $d(v)\in\mathbb N\cup\{\infty\}$
+for the distance from $I_0$ to $v$ in $G_\omega$.
+\end{definition}
+
+\section{Distances from a set}
+\begin{lemma}[Distance facts]\label{lem:dist}
+\lean{Epidemics.setDist_eq_subtype,Epidemics.setDist_eq_zero_iff,Epidemics.setDist_le_add_one,Epidemics.exists_edist_eq_setDist,Epidemics.exists_adj_of_setDist_succ,Epidemics.setDist_ne_top_iff,Epidemics.setDist_lt_card}\leanok\uses{def:reedfrost}
+$d(v)=0$ iff $v\in I_0$; if $u$ and $v$ are adjacent in $G_\omega$ then $d(v)\le d(u)+1$; if
+$d(v)=t+1$ then $v$ has a neighbour $u$ in $G_\omega$ with $d(u)=t$; $d(v)<\infty$ iff $v$ is
+connected to $I_0$ in $G_\omega$, and then $d(v)<|V|$.
+\end{lemma}
+\begin{proof}\leanok
+The infimum over $I_0$ is attained; take the second-to-last vertex of a shortest walk; a shortest
+walk is a path.
+\end{proof}
+
+\section{Pathwise layers}
+\begin{theorem}[Infected and recovered sets]\label{thm:layers}
+\lean{Epidemics.infected_recovered_iff,Epidemics.infected_iff,Epidemics.recovered_iff}\leanok\uses{lem:dist}
+For every coin assignment and every $t$, the nodes infected in round $t$ are those with $d(v)=t$,
+and the nodes recovered by round $t$ are those with $d(v)<t$.
+\end{theorem}
+\begin{proof}\leanok
+Both statements together, by induction on $t$, using Lemma~\ref{lem:dist}.
+\end{proof}
+\begin{corollary}[Extinction and final size]\label{cor:final}
+\lean{Epidemics.no_infected_of_dist_lt,Epidemics.extinct,Epidemics.final_recovered_iff}\leanok\uses{thm:layers}
+Nobody is infected in round $t$ as soon as every finite $d(v)$ is $<t$, in particular for
+$t\ge|V|$; the nodes recovered after $|V|$ rounds are those connected to $I_0$ in $G_\omega$.
+\end{corollary}
+\begin{proof}\leanok
+Immediate from Theorem~\ref{thm:layers} and $d(v)<|V|$ when finite.
+\end{proof}
+
+\section{Random coins}
+\begin{theorem}[Reed--Frost $\Leftrightarrow$ bond percolation]\label{thm:perc}
+\lean{Epidemics.bernoulli,Epidemics.coins,Epidemics.coins_prob_open,Epidemics.prob_infected_eq_prob_connected}\leanok\uses{cor:final}
+With independent Bernoulli$(p)$ coins, each edge is open with probability $p$, and the
+probability that $v$ is eventually infected equals the probability that $v$ is connected to $I_0$
+by open edges.
+\end{theorem}
+\begin{proof}\leanok
+The two events coincide for every coin assignment (Corollary~\ref{cor:final}).
+\end{proof}
+The coupling is pathwise because every edge is used at most once: once its coin has been seen
+from an infected endpoint, that endpoint is recovered for good. This is why a single coin per edge
+gives the same process, in distribution, as fresh coins in every round (that distributional
+statement is not formalized here).
+
+\section{Subcritical percolation and small outbreaks (EPI-2)}\label{sec:bcdptz-small-world}
+After Becchetti, Clementi, Denni, Pasquale, Trevisan, Ziccardi (arXiv:2103.16398), Theorem 2.3
+and its proof, Theorem E.1. Throughout, the degrees of $G$ are at most $d$, $n = |V|$, and
+$p(d-1) \le 1 - \varepsilon$ with $0 < \varepsilon < 1$. The small-world part of the paper is
+formalized in the next section (EPI-6).
+
+A few details are formalized in a slightly different form, none of which affects the paper's
+results: the Chernoff step in the proof of Theorem~E.1 also accounts for the extra trial at the
+source (the formal bound is $e^{\varepsilon}\exp(-\varepsilon^2 t/2)$, of the form
+$\exp(-\Omega(\varepsilon^2 t))$ that the theorem states)
+(\href{../../FORMALIZATION_DIFFERENCES.md#subcritical-percolation-and-small-outbreaks-subcritical-epi-2}{details}),
+and, in the small-world part, the threshold in claim~2 of Theorem~2.5 is the one of
+Theorem~2.2 and the exploration of Algorithm~3 starts from the local cluster of the source
+(\href{../../FORMALIZATION_DIFFERENCES.md#small-world-networks-below-the-percolation-threshold-smallworld-epi-6}{details}).
+
+\begin{lemma}[Binomial tail and Chernoff bound]\label{lem:chernoff}
+\lean{Dynamics.Distribution.binTail,Dynamics.Distribution.binTail_succ_succ,Dynamics.one_sub_mul_exp_le_one_sub_sq_div_two,Epidemics.binomial_tail_le}\leanok\uses{thm:perc}
+At least $t$ successes among $t(d-1)+1$ independent Bernoulli$(p)$ trials occur with probability
+at most $\exp(\varepsilon - \varepsilon^2 t/2)$.
+\end{lemma}
+\begin{proof}\leanok
+Markov's inequality on $e^{\varepsilon X}$ and the bound $\mathbb E[e^{\varepsilon X}] \le
+\exp(\mu(e^{\varepsilon}-1))$ for a sum of independent trials with mean $\mu \le
+(1-\varepsilon)(t+1)$ (the Chernoff layer of the shared \texttt{dynamics} package, before
+optimizing the tilt: \texttt{Distribution.prob\_ge\_le\_exp}), then $(1-\varepsilon)e^{\varepsilon} \le 1 - \varepsilon^2/2$.
+\end{proof}
+
+\begin{theorem}[Deferred decisions]\label{thm:deferred}
+\lean{Epidemics.reachSet,Epidemics.closeOff,Epidemics.frontier,Epidemics.prob_reachSet_le_binTail,Epidemics.prob_cluster_gt_le_binTail,Epidemics.prob_cluster_gt_le_binomial}\leanok\uses{lem:chernoff}
+The component of $s$ in $G_p$ has more than $t$ vertices with probability at most that of at
+least $t$ successes in $t(d-1)+1$ independent Bernoulli$(p)$ trials.
+\end{theorem}
+\begin{proof}\leanok
+For an exploration state (discovered set $D$, examined pairs $X$, forced closed), induction on a
+budget $m \ge \mathrm{frontier}(D, X) + (k-1)(d-1)$: conditioning on the coin of one frontier edge,
+a closed coin removes that edge from the frontier, and an open one adds a vertex and at most $d-1$
+new frontier edges at it while removing the examined one. This is the recursion of the binomial
+tail. The initial frontier of $\{s\}$ has at most $d$ edges.
+\end{proof}
+
+\begin{theorem}[Theorems E.1 and 2.3]\label{thm:subcritical}
+\lean{Epidemics.prob_cluster_gt_le,Epidemics.prob_components_le_of_tail,Epidemics.card_mul_exp_le,Epidemics.prob_components_small}\leanok\uses{thm:deferred}
+The component of any vertex has more than $t$ vertices with probability at most
+$\exp(\varepsilon - \varepsilon^2 t/2)$, and with probability at least $1 - 1/n$ every component of
+$G_p$ has at most $(10/\varepsilon^2)\log n$ vertices.
+\end{theorem}
+\begin{proof}\leanok
+Theorem~\ref{thm:deferred} and Lemma~\ref{lem:chernoff}, then a union bound over the vertices.
+\end{proof}
+
+\begin{corollary}[Subcritical Reed--Frost and Erd\H{o}s--R\'enyi]\label{cor:subcritical}
+\lean{Epidemics.card_recovered_le,Epidemics.infected_eq_empty_of_ncard_le,Epidemics.reedFrost_subcritical,Epidemics.erdosRenyi_subcritical}\leanok\uses{thm:subcritical,cor:final}
+With probability at least $1 - 1/n$, the Reed--Frost epidemic with $R_0 = p(d-1) \le 1 -
+\varepsilon$ infects at most $|I_0| (10/\varepsilon^2)\log n$ nodes and nobody is infected in round
+$\lfloor (10/\varepsilon^2)\log n \rfloor$; and every component of $G(n, c/n)$ with
+$c \le 1 - \varepsilon$ has at most $(10/\varepsilon^2)\log n$ vertices.
+\end{corollary}
+\begin{proof}\leanok
+The final outbreak is the union of the components of $I_0$, and distances inside a component are
+smaller than its size (Corollary~\ref{cor:final}). $G(n, c/n)$ is bond percolation on $K_n$, with
+$d = n - 1$ and $p(d-1) \le c$.
+\end{proof}
+
+\section{Small-world networks below the threshold (EPI-6)}
+This section continues Section~\ref{sec:bcdptz-small-world}.
+After Becchetti, Clementi, Denni, Pasquale, Trevisan, Ziccardi (arXiv:2103.16398), Definitions
+1.1 and 1.2, claim 2 of Theorems 2.1, 2.2, 2.4, 2.5, and Lemma C.1. $\mathrm{SWG}(n, q)$ is the
+cycle $C_n$ together with the edges of $G(n, q)$; $3\text{-}\mathrm{SWG}(n)$ is the cycle together
+with a uniformly random perfect matching. Probabilities are over the graph and the percolation.
+
+\begin{definition}[Small-world graphs and the threshold]\label{def:swg}
+\lean{Epidemics.swg,Epidemics.PerfectMatching,Epidemics.uniformMatching,Epidemics.swg3,Epidemics.swgThreshold,Epidemics.swgThreshold_spec,Epidemics.lt_swgThreshold_iff,Epidemics.swgThreshold_one,Epidemics.swg3_degree_le}\leanok\uses{thm:perc}
+$\mathrm{SWG}(n, q)$ is $C_n \cup \mathrm{perc}(K_n, b)$ with $b$ i.i.d.\ Bernoulli$(q)$, and
+$3\text{-}\mathrm{SWG}(n)$ is $C_n \cup M$ with $M$ uniform among the perfect matchings of $K_n$ ($n$
+even). The critical value $p^* = (\sqrt{c^2+6c+1} - c - 1)/(2c)$ is the root of $c p (1 + p) =
+1 - p$, so that $p < p^*$ if and only if $c p(1+p) < 1-p$; for $c = 1$, $p^* = \sqrt 2 - 1$. The
+graph $3\text{-}\mathrm{SWG}(n)$ has maximum degree $3$.
+\end{definition}
+
+\begin{lemma}[Collapsing the two coin families]\label{lem:swg-collapse}
+\lean{Epidemics.swgRate,Epidemics.perc_swg_eq,Dynamics.Distribution.expect_expect_coord,Epidemics.expect_prob_swg_eq}\leanok\uses{def:swg}
+The percolation graph of $\mathrm{SWG}(n, q)$ with parameter $p$ has the law of the percolation of
+$K_n$ with independent coins, of probability $p$ on the cycle edges and $pq$ on the other pairs.
+\end{lemma}
+\begin{proof}\leanok
+A pair is an open edge if and only if its percolation coin is open and it is a cycle edge or an
+open bridge; these combined coins are independent across pairs, with the stated probabilities.
+\end{proof}
+
+\begin{lemma}[Supermartingale for adaptive observations]\label{lem:swg-mart}
+\lean{Dynamics.hist,Dynamics.histProd,Dynamics.Distribution.expect_prod_hist_le_one,Dynamics.Distribution.expect_prod_hist_le_one_of_fresh,Dynamics.Distribution.prob_le_expect_div}\leanok
+If an adaptive process reads, at each step, coordinates of an independent family not read before,
+and every factor $f_h \ge 0$ satisfies $\mathbb E[f_h(\mathrm{obs}_h)] \le 1$ for every history $h$,
+then the product of the factors along the process has expectation at most $1$.
+\end{lemma}
+\begin{proof}\leanok
+Condition on the history: the event that the history is $h$ depends only on the coordinates read
+along $h$, which are independent of the fresh ones (principle of deferred decisions); induction on
+the number of steps.
+\end{proof}
+
+\begin{theorem}[Weighted exploration]\label{thm:swg-explore}
+\lean{Epidemics.Explore.state,Epidemics.Explore.Inv,Epidemics.Explore.pot,Epidemics.Explore.prob_cluster_gt_le}\leanok\uses{lem:swg-mart}
+Explore the cluster of $s$ one node at a time, with independent Bernoulli$(r_e)$ coins, giving
+each discovered node the weight $h_e \in [w_{\min}, w_{\max}]$ of the pair through which it was
+discovered. If the expected weight discovered from every node of weight $w$ is at most $\lambda w$,
+then for $\theta \ge 0$ and $\kappa \le 2$ with $\theta w_{\max} \le \kappa - 1$ and $\kappa\lambda
+\le 1$, the cluster of $s$ has more than $t$ nodes with probability at most
+$\exp(-\theta((1-\kappa\lambda) t w_{\min} - w_{\max}))$.
+\end{theorem}
+\begin{proof}\leanok
+The exponential of $\theta$ times (discovered weight $-\ \kappa\lambda\,\cdot$ processed weight) is
+a supermartingale, by $1 - r + r e^x \le e^{\kappa r x}$ for $0 \le x \le \kappa - 1 \le 1$ and
+Lemma~\ref{lem:swg-mart}. A cluster with more than $t$ nodes leaves $t$ processed and $t + 1$
+discovered nodes after $t$ steps; Markov's inequality concludes.
+\end{proof}
+
+\begin{theorem}[Lemma C.1 and Theorem 2.1, claim 2]\label{thm:swg-sub}
+\lean{Epidemics.swgWeight,Epidemics.swg_step,Epidemics.prob_components_le_of_tail',Epidemics.swg_components_small,Epidemics.swg_subcritical}\leanok\uses{lem:swg-collapse,thm:swg-explore}
+Let $c > 0$, $p_0 = p^* - \varepsilon > 0$ and $\delta = 1 - p_0 - c p_0 (1 + p_0)$. For $n \ge 2$, $q =
+c/n$ and $p \le p_0$, with probability at least $1 - 2/n$ every component of the percolated
+$\mathrm{SWG}(n, q)$ has at most $(64/\delta^2) \log n$ nodes.
+\end{theorem}
+\begin{proof}\leanok
+Weights $1$ (discovered through a cycle edge: at most one undiscovered cycle neighbour) and $1 +
+p_0$ (otherwise: at most two), and at most $n$ further pairs each open with probability $pc/n$:
+the expected discovered weight is at most $(1 - \delta/2)$ times the weight. Apply
+Theorem~\ref{thm:swg-explore} with $\theta = \delta/8$, $\kappa = 1 + \delta/4$ and a union bound
+over the nodes.
+\end{proof}
+
+\begin{corollary}[Theorem 2.2, claim 2]\label{cor:swg3-sub}
+\lean{Epidemics.swg3_subcritical}\leanok\uses{def:swg,thm:subcritical}
+For $p < 1/2 - \varepsilon$, with probability at least $1 - 1/n$ every component of the percolated
+$3\text{-}\mathrm{SWG}(n)$ has at most $(10/(2\varepsilon)^2) \log n$ nodes.
+\end{corollary}
+\begin{proof}\leanok
+Theorem~\ref{thm:subcritical} with $d = 3$ and $2\varepsilon$ in place of $\varepsilon$.
+\end{proof}
+
+\begin{corollary}[Theorems 2.4 and 2.5, claim 2]\label{cor:swg-rf}
+\lean{Epidemics.reedFrost_of_components_le,Epidemics.swg_reedFrost_subcritical,Epidemics.swg3_reedFrost_subcritical}\leanok\uses{thm:swg-sub,cor:swg3-sub,cor:subcritical}
+Below the threshold ($p < p^* - \varepsilon$ on $\mathrm{SWG}(n, c/n)$, $p < 1/2 - \varepsilon$ on
+$3\text{-}\mathrm{SWG}(n)$), with probability at least $1 - C/n$ the Reed--Frost epidemic from $I_0$
+is over within $\beta \log n$ rounds and at most $\beta |I_0| \log n$ nodes are recovered at the end.
+\end{corollary}
+\begin{proof}\leanok
+Deterministic consequences of the component bounds (Corollary~\ref{cor:subcritical}).
+\end{proof}
+
+\section{The supercritical giant component}\label{sec:krivelevich-sudakov}
+Source: M.~Krivelevich and B.~Sudakov, \emph{The phase transition in random graphs: a simple
+proof}, Random Structures \& Algorithms 43 (2013), arXiv:1201.6529. Throughout, $G(n,p)$ is the
+percolated complete graph $(K_V)_\omega$ with i.i.d.\ Bernoulli$(p)$ coins, $n=|V|$, and
+$p=(1+\varepsilon)/n$ is written $pn=1+\varepsilon$.
+
+\begin{lemma}[Principle of deferred decisions]\label{lem:deferred}
+\lean{Epidemics.queryAnswers,Epidemics.FreshUpTo,Epidemics.prob_forall_eval_eq,Epidemics.queryAnswers_eq_iff,Epidemics.prob_queryAnswers_eq,Epidemics.expect_queryAnswers,Epidemics.prob_queryAnswers}\leanok
+If an adaptive strategy queries the coins one at a time, the next coordinate being a function of
+the answers so far, and never queries a coordinate twice among its first $m$ queries, then its
+first $m$ answers are i.i.d.\ Bernoulli$(p)$.
+\end{lemma}
+\begin{proof}\leanok
+The answers equal a list $L$ iff the coordinates queried along $L$, which are determined by $L$
+and distinct, take the values of $L$: a cylinder event of probability $\prod_k w(L_k)$.
+\end{proof}
+
+\begin{definition}[Depth-first search fed with answers]\label{def:dfs}
+\lean{Epidemics.DFS.State,Epidemics.DFS.State.pending,Epidemics.DFS.State.move,Epidemics.DFS.State.answer,Epidemics.DFS.State.settle,Epidemics.DFS.ofAnswers,Epidemics.DFS.nextQuery}\leanok
+The search of Krivelevich--Sudakov (Section~2) with the sets $S$ (done), $U$ (stack) and $T$
+(unvisited), stopped before each query; after $U=T=\emptyset$ the remaining pairs are queried.
+\end{definition}
+
+\begin{lemma}[Properties of the search]\label{lem:dfs}
+\lean{Epidemics.DFS.State.Inv,Epidemics.DFS.State.move_settle,Epidemics.DFS.fresh_nextQuery,Epidemics.DFS.card_queried_ofAnswers,Epidemics.DFS.mem_found_iff_of_queryAnswers,Epidemics.DFS.queried_of_mem_done_of_mem_unvisited,Epidemics.DFS.stack_chain_ofAnswers,Epidemics.DFS.length_stack_le,Epidemics.DFS.count_true_le_card,Epidemics.DFS.card_union_append_le,Epidemics.DFS.reachable_of_mem_comp,Epidemics.DFS.count_drop_le_card_comp,Epidemics.DFS.exists_of_epochs_lt}\leanok\uses{def:dfs,lem:deferred}
+Every pair is queried at most once; all pairs between $S$ and $T$ have been queried negatively;
+$U$ spans a path; $|U|\le 1+\sum X_i$ and, while $T\ne\emptyset$, $|S\cup U|\ge\sum X_i$; the
+vertices of one epoch are connected; when an epoch starts, the explored set $D$ has all its pairs
+with $V\setminus D$ queried.
+\end{lemma}
+\begin{proof}\leanok
+An invariant preserved by every move and answer; moves without query terminate because
+$2|S|+|U|\le 2n$ increases.
+\end{proof}
+
+\begin{lemma}[Deterministic analysis]\label{lem:analysis}
+\lean{Epidemics.DFS.three_mul_explored_lt,Epidemics.DFS.le_length_stack,Epidemics.DFS.exists_epoch_start,Epidemics.DFS.le_card_comp,Epidemics.DFS.exists_path_of_stack,Epidemics.DFS.card_comp_le_ncard}\leanok\uses{lem:dfs}
+The deterministic steps of the proofs of Theorems~1 and~2 of the paper: $|S\cup U|<n/3$ at time
+$N_0$, $|U|\ge \ell n+1$, and the current epoch started before $t_1$.
+\end{lemma}
+\begin{proof}\leanok
+In each case $|S||T|$ (or $|D|(n-|D|)$) would exceed the number of queries.
+\end{proof}
+
+\begin{lemma}[Krivelevich--Sudakov, Lemma~1(2), with Chernoff]\label{lem:ks1}
+\lean{Epidemics.prob_count_take_far,Epidemics.Good,Epidemics.prob_not_good_le}\leanok
+Among $N_0$ i.i.d.\ Bernoulli$(p)$ trials, the number of successes deviates from $N_0p$ by
+$\delta N_0p$ with probability at most $2e^{-\delta^2N_0p/3}$ (Chernoff bounds of FND-3 instead of
+Chebyshev, as in the paper's Discussion, item~1); the same holds at every time of a window.
+\end{lemma}
+\begin{proof}\leanok
+Chernoff bounds and the union bound.
+\end{proof}
+
+\begin{theorem}[Long path; Theorem~1(2)]\label{thm:path}
+\lean{Epidemics.core_path,Epidemics.exists_long_path}\leanok\uses{lem:analysis,lem:ks1}
+For every small enough $\varepsilon>0$ there is $C$ such that $G(n,(1+\varepsilon)/n)$ contains a
+path with at least $\varepsilon^2n/5$ edges with probability at least $1-C/n$.
+\end{theorem}
+\begin{proof}\leanok
+Run the search for $N_0=\lfloor\varepsilon n^2/2\rfloor$ queries; on the typical event the stack is
+a path of the required length.
+\end{proof}
+
+\begin{theorem}[Giant component; Theorem~2 and every $\varepsilon$]\label{thm:giant}
+\lean{Epidemics.core_component,Epidemics.exists_giant_component,Epidemics.exists_linear_component}\leanok\uses{lem:analysis,lem:ks1}
+For every small enough $\varepsilon>0$ there is $C$ such that $G(n,(1+\varepsilon)/n)$ has a
+component with at least $\varepsilon n/2$ vertices with probability at least $1-C/n$; for every
+$\varepsilon>0$ there are $c>0$ and $C$ such that it has a component with at least $cn$ vertices
+with probability at least $1-C/n$.
+\end{theorem}
+\begin{proof}\leanok
+No epoch starts between the times $t_1=\lfloor\eta n^2\rfloor$ and $N_0=\lfloor\theta n^2\rfloor$,
+so the positive answers in between lie in one component; $\theta=\varepsilon/2$ for the first
+statement, $\theta$ small in terms of $\varepsilon$ for the second.
+\end{proof}
+
+\begin{corollary}[Supercritical Reed--Frost epidemics]\label{cor:outbreak}
+\lean{Epidemics.card_final_recovered,Epidemics.coins_prob_perm,Epidemics.prob_component_ge,Epidemics.reedFrost_large_outbreak_explicit,Epidemics.reedFrost_large_outbreak}\leanok\uses{thm:giant,thm:perc}
+On $K_n$ with $pn=R_0>1$, the Reed--Frost epidemic started from any single node infects at least
+$cn$ nodes with probability at least $q>0$ for $n\ge n_0$; for $R_0=1+\varepsilon$ with
+$\varepsilon$ small, at least $\varepsilon n/2$ nodes with probability at least
+$\varepsilon/2-C/n$.
+\end{corollary}
+\begin{proof}\leanok
+The final outbreak is the component of the initial node (Corollary~\ref{cor:final}); by symmetry
+of $K_n$ this node lies in a component of size $\ge k$ with probability at least $k/n$ times the
+probability that such a component exists.
+\end{proof}
+
+\section{The Kermack--McKendrick SIR model}\label{sec:kermack-mckendrick}
+The SIR model of Kermack and McKendrick (1927), following Hethcote, \emph{The mathematics of
+infectious diseases} (SIAM Review 2000), system (2.2) and Theorem~2.1.
+\begin{definition}[Solutions]\label{def:km}
+\lean{Epidemics.KermackMcKendrick.R₀,Epidemics.KermackMcKendrick.sirField,Epidemics.KermackMcKendrick.IsSolution}\leanok
+Let $\beta,\gamma>0$ and $R_0=\beta/\gamma$. A solution is a triple $(s,i,r)$ of real functions
+such that $t\mapsto(s,i,r)(t)$ is an integral curve on $[0,\infty)$ (one-sided derivative at $0$)
+of the field $(s,i,r)\mapsto(-\beta si,\ \beta si-\gamma i,\ \gamma i)$, with $s(0),i(0)>0$,
+$r(0)=0$ and $s(0)+i(0)+r(0)=1$. Solutions are assumed, not constructed.
+\end{definition}
+
+\begin{theorem}[Invariants]\label{thm:km-basic}
+\lean{Epidemics.KermackMcKendrick.IsSolution.sum_eq_one,Epidemics.KermackMcKendrick.IsSolution.s_pos,Epidemics.KermackMcKendrick.IsSolution.i_pos,Epidemics.KermackMcKendrick.IsSolution.r_nonneg,Epidemics.KermackMcKendrick.IsSolution.strictAntiOn_s,Epidemics.KermackMcKendrick.IsSolution.strictMonoOn_r,Epidemics.KermackMcKendrick.IsSolution.s_eq_mul_exp}\leanok\uses{def:km}
+On $[0,\infty)$: $s+i+r=1$; $s,i>0$ and $r\ge0$; $s$ is strictly decreasing and $r$ strictly
+increasing; and $s(t)=s(0)e^{-R_0r(t)}$.
+\end{theorem}
+\begin{proof}\leanok
+The derivatives of $s+i+r$ and of $se^{R_0r}$ vanish ($R_0\gamma=\beta$), and a function with
+zero right derivative is constant. For $i>0$, compare $i$ with the barrier
+$b(t)=\tfrac{i(0)}2e^{-\gamma t}$: where they touch, $b'=-\gamma i<\beta si-\gamma i=i'$ since
+$s>0$, so $i\ge b$. Monotonicity follows from the signs of $s'=-\beta si$ and $r'=\gamma i$.
+\end{proof}
+
+\begin{theorem}[Threshold]\label{thm:km-threshold}
+\lean{Epidemics.KermackMcKendrick.IsSolution.strictAntiOn_i,Epidemics.KermackMcKendrick.IsSolution.initially_increasing_iff}\leanok\uses{thm:km-basic}
+If $R_0s(0)\le1$, then $i$ is strictly decreasing on $[0,\infty)$. The function $i$ is strictly
+increasing on some $[0,\varepsilon]$, $\varepsilon>0$, iff $R_0s(0)>1$.
+\end{theorem}
+\begin{proof}\leanok
+$i'=i(\beta s-\gamma)$ and $s(t)<s(0)$ for $t>0$. If $R_0s(0)>1$, then $\beta s-\gamma>0$ near $0$
+by continuity.
+\end{proof}
+
+\begin{theorem}[Limits and final size]\label{thm:km-final}
+\lean{Epidemics.KermackMcKendrick.IsSolution.tendsto_i,Epidemics.KermackMcKendrick.IsSolution.exists_tendsto_s,Epidemics.KermackMcKendrick.IsSolution.tendsto_r,Epidemics.KermackMcKendrick.IsSolution.final_size,Epidemics.KermackMcKendrick.IsSolution.limit_pos,Epidemics.KermackMcKendrick.IsSolution.R₀_mul_limit_lt_one,Epidemics.KermackMcKendrick.IsSolution.final_size_unique,Epidemics.KermackMcKendrick.IsSolution.final_size_unique_of_le_one}\leanok\uses{thm:km-threshold}
+$i(t)\to0$, $s(t)\to s_\infty$ and $r(t)\to1-s_\infty$; moreover
+$s_\infty=s(0)e^{-R_0(1-s_\infty)}$, $0<s_\infty<1/R_0$, and $s_\infty$ is the unique root of this
+equation in $(0,1/R_0]$ and in $(0,1]$.
+\end{theorem}
+\begin{proof}\leanok
+$s$ and $r$ are monotone and bounded, so $i=1-s-r$ converges; if $i\to L>0$, the mean value
+theorem makes $r$ grow by more than $1$. Pass to the limit in $s=s(0)e^{-R_0r}$. If
+$R_0s_\infty\ge1$ then $i'>0$ forever, contradicting $i\to0$. Uniqueness: $\log x-R_0x$ is strictly
+increasing on $(0,1/R_0]$ and strictly decreasing on $[1/R_0,\infty)$, and at $x=1$ it exceeds its
+value $\log s(0)-R_0$ at the roots because $s(0)<1$.
+\end{proof}
+
+\begin{theorem}[Peak]\label{thm:km-peak}
+\lean{Epidemics.KermackMcKendrick.IsSolution.exists_peak}\leanok\uses{thm:km-final}
+If $R_0s(0)>1$, there is $t_{\max}>0$ with $s(t_{\max})=1/R_0$ such that $i$ is strictly
+increasing on $[0,t_{\max}]$ and strictly decreasing on $[t_{\max},\infty)$, and
+$i(t_{\max})=i(0)+s(0)-1/R_0-\log(R_0s(0))/R_0$.
+\end{theorem}
+\begin{proof}\leanok
+Intermediate value theorem between $s(0)>1/R_0$ and $s_\infty<1/R_0$; the sign of $\beta s-\gamma$
+changes at $t_{\max}$. The value follows from $\log s=\log s(0)-R_0r$ and $r=1-s-i$.
+\end{proof}
+
+\section{Kurtz's law of large numbers for SIR, in discrete time}\label{sec:kurtz}
+After Kurtz (J. Appl. Probab.~7, 1970) and Wormald (1999, Theorem~5.1), for the SIR model of
+Section~\ref{sec:kermack-mckendrick}.
+\begin{definition}[The uniformized SIR chain]\label{def:kurtz}
+\lean{Epidemics.Kurtz.Compartment,Epidemics.Kurtz.Config,Epidemics.Kurtz.count,Epidemics.Kurtz.scaled,Epidemics.Kurtz.Round,Epidemics.Kurtz.step,Epidemics.Kurtz.chain,Epidemics.Kurtz.deviationProb}\leanok\uses{def:km}
+Let $\beta,\gamma\in\mathbb N$. A configuration assigns to each of $N$ agents a compartment
+$S$, $I$ or $R$; $X=(S,I,R)/N$ are the scaled counts. One step draws $(u,v)$ uniformly in
+$[N]^2$ and one of $\beta+\gamma$ equally likely clocks: on one of the $\beta$ infection clocks an
+infected $u$ infects a susceptible $v$, on one of the $\gamma$ recovery clocks an infected $u$
+recovers. This is the continuous-time chain ($S+I\to2I$ at rate $\beta SI/N$, $I\to R$ at rate
+$\gamma I$) uniformized at rate $(\beta+\gamma)N$. The deviation probability is the probability
+that $\|X_k-x(k/((\beta+\gamma)N))\|_\infty>\theta$ for some $k\le n$.
+\end{definition}
+
+\begin{lemma}[Drift and bounded increments]\label{lem:kurtz-drift}
+\lean{Epidemics.Kurtz.drift_susceptible,Epidemics.Kurtz.drift_infected,Epidemics.Kurtz.drift_recovered,Epidemics.Kurtz.dist_scaled_step_le,Epidemics.Kurtz.iterate_chain}\leanok\uses{def:kurtz}
+$\mathbb E[X_{k+1}-X_k\mid X_k=x]=F(x)/((\beta+\gamma)N)$ with $F$ the Kermack--McKendrick field,
+and $\|X_{k+1}-X_k\|_\infty\le1/N$.
+\end{lemma}
+\begin{proof}\leanok
+Among the $N^2(\beta+\gamma)$ rounds, $\beta IS$ move an agent from $S$ to $I$ and $\gamma NI$ move
+one from $I$ to $R$; a round changes the compartment of at most one agent.
+\end{proof}
+
+\begin{lemma}[Maximal Azuma--Hoeffding]\label{lem:azuma}
+\lean{Dynamics.incrementSum,Dynamics.expList_azuma}\leanok
+If increments $D(X_j,\rho_j)$ along i.i.d.\ uniform rounds have zero conditional mean and
+$|D|\le c$, their partial sums $M_k$ satisfy
+$\mathbb P(\exists k\le n,\ M_k\ge\lambda)\le e^{-\lambda^2/(2nc^2)}$.
+\end{lemma}
+\begin{proof}\leanok
+Hoeffding's lemma ($\mathbb E e^{\theta D}\le\cosh(\theta c)\le e^{\theta^2c^2/2}$ by convexity)
+makes $e^{\theta M_k-k\theta^2c^2/2}$ a nonnegative supermartingale; Ville's maximal inequality,
+proved by induction on $n$ peeling off the first round, bounds the probability that it reaches
+$\mu$ by $1/\mu$; take $\theta=\lambda/(nc^2)$.
+\end{proof}
+
+\begin{theorem}[Law of large numbers]\label{thm:kurtz}
+\lean{Epidemics.Kurtz.law_of_large_numbers,Epidemics.Kurtz.tendsto_deviationProb}\leanok\uses{lem:kurtz-drift,lem:azuma,thm:km-basic}
+Let $\beta,\gamma,T>0$. There are $C,c>0$ and $L$ such that for every $N$, every initial
+configuration, every solution $x$ of the Kermack--McKendrick system started in the simplex and
+every $\varepsilon>0$, with probability at least $1-Ce^{-c\varepsilon^2N}$,
+$\|X_k-x(k/((\beta+\gamma)N))\|_\infty\le L\|X_0-x(0)\|_\infty+\varepsilon$ for all
+$k\le T(\beta+\gamma)N$. Hence, if $X_0\to x(0)$, the scaled chain converges to $x$ in probability,
+uniformly on $[0,T]$.
+\end{theorem}
+\begin{proof}\leanok
+The simplex is invariant under the ODE (first integral for $s$, integrating factor for $i$); there
+$F$ is $(2\beta+\gamma)$-Lipschitz and bounded by $\beta+\gamma$, so one Euler step errs by
+$O(h^2)$, $h=1/((\beta+\gamma)N)$. By Lemma~\ref{lem:kurtz-drift} each coordinate of
+$X_k-X_0-h\sum_{j<k}F(X_j)$ is a martingale with increments at most $2/N$; on the event where the
+six one-sided maximal deviations stay below $\delta=\varepsilon/(2L)$, the discrete Gr\"onwall
+inequality gives the bound with $L=e^{(2\beta+\gamma)T}$, once $\varepsilon N\ge2LT(2\beta+\gamma)$;
+Lemma~\ref{lem:azuma} bounds the complement by $6e^{-c\varepsilon^2N}$. Small $N$ and
+$\varepsilon\ge2$ are absorbed in $C$.
+\end{proof}
+
+\section{Rumor spreading without self-calls: the model}\label{sec:model}
+
+This section and the next ones, up to Section~\ref{sec:pull}, give a complete and elementary
+proof that the uniform \emph{push} protocol on the complete graph $K_n$, started from a single
+informed node, informs all $n$ nodes within $O(\log n)$ rounds with high probability (library
+\texttt{RumorSpread}, namespace \texttt{RumorPush}). Here every node calls a uniformly random node
+among the other $n-1$, whereas the protocols of Sections~\ref{sec:doerr-kostrygin}
+and~\ref{sec:doerr-kostrygin-lower} allow calls to oneself. The probability space is finite and
+uniform throughout; the only analytic ingredients are Bernoulli's inequality and Markov's
+inequality, and the only concentration tool is a one-line exponential-moment induction for
+adaptive Bernoulli trials. No measure theory, no PMF/\texttt{ENNReal}, no Chernoff bounds, and no
+martingales are used. This argument has been \emph{fully formalized} (no \texttt{sorry}) in
+Lean~4 + Mathlib; the main theorem is \texttt{RumorPush.push\_informs\_all\_whp}. With the same
+random calls, the \emph{pull} and \emph{push--pull} protocols of Karp, Schindelhauer, Shenker and
+V\"ocking also inform all nodes within $O(\log n)$ rounds with high probability
+(Section~\ref{sec:pull}); for pull, a second-moment bound replaces the reverse Markov inequality.
+
+Fix $n \ge 2$ and let $V = \{0,1,\dots,n-1\}$ be the vertex set of the
+complete graph $K_n$.
+
+\begin{definition}[Round randomness]\label{def:round}
+  \lean{RumorPush.Tgt}
+  \leanok
+  A \emph{round configuration} is a function
+  $\omega \colon V \to V$ with $\omega(v) \ne v$ for all $v$.
+  Let $R_n$ denote the (finite) set of round configurations; it carries the
+  uniform probability measure, i.e.\ every node picks a uniformly random
+  \emph{target} among the other $n-1$ nodes, independently of all other
+  nodes.
+\end{definition}
+
+\begin{definition}[Push step]\label{def:step}
+  \lean{RumorPush.step}
+  \leanok
+  \uses{def:round}
+  For an \emph{informed set} $I \subseteq V$ and a round configuration
+  $\omega \in R_n$, the next informed set is
+  \[
+    \mathrm{step}(I,\omega) \;=\; I \,\cup\, \omega(I)
+    \;=\; I \cup \{\omega(v) : v \in I\}.
+  \]
+  (Only informed nodes actually transmit; letting \emph{all} nodes draw a
+  target and ignoring the choices of uninformed nodes is an equivalent and
+  formalization-friendlier convention.)
+\end{definition}
+
+\begin{definition}[Process]\label{def:process}
+  \lean{RumorPush.run}
+  \leanok
+  \uses{def:step}
+  Fix a horizon $T \in \N$ and a start vertex $v_0 \in V$. The sample space
+  is $\Omega = R_n^{\,T}$ (uniform measure, i.e.\ i.i.d.\ uniform rounds).
+  For $\omega = (\omega_0,\dots,\omega_{T-1}) \in \Omega$ define
+  $I_0(\omega) = \{v_0\}$ and
+  $I_{t+1}(\omega) = \mathrm{step}(I_t(\omega), \omega_t)$ for $0 \le t < T$.
+  We write $m_t = |I_t|$ and $U_t = n - m_t$ for the numbers of informed and
+  uninformed nodes. Since $\Omega$ is finite, all probabilities are finite
+  ratios and all expectations are finite sums; ``conditioning on $I_t$''
+  means partitioning $\Omega$ according to the first $t$ coordinates. In the
+  formalization, a trajectory is simply a \texttt{List} of round
+  configurations and $\mathrm{run}\ I\ l$ folds \texttt{step} over the list
+  $l$.
+\end{definition}
+
+Two trivial but load-bearing facts, both immediate from
+Definition~\ref{def:step}:
+
+\begin{lemma}[Monotonicity]\label{lem:mono}
+  \lean{RumorPush.subset_step, RumorPush.card_le_card_step,
+    RumorPush.subset_run}
+  \leanok
+  \uses{def:process}
+  $I_t(\omega) \subseteq I_{t+1}(\omega)$ for all $t$ and all $\omega$;
+  hence $m_t$ is non-decreasing and $U_t$ is non-increasing in $t$,
+  pointwise on $\Omega$.
+\end{lemma}
+
+\begin{lemma}[At most doubling]\label{lem:atmost}
+  \lean{RumorPush.card_step_le}
+  \leanok
+  \uses{def:step}
+  $|I_{t+1}(\omega) \smallsetminus I_t(\omega)| \le |I_t(\omega)|$; equivalently
+  $(\mathrm{step}(I,\omega)).\mathrm{card} \le 2\,I.\mathrm{card}$.
+\end{lemma}
+
+\section{Push without self-calls: the main theorem}\label{sec:main-statement}
+
+Throughout, $\log$ denotes the natural logarithm.
+
+\begin{theorem}[Push protocol informs $K_n$ in $O(\log n)$ rounds w.h.p.]
+  \label{thm:main}
+  \lean{RumorPush.push_informs_all_whp}
+  \leanok
+  \uses{lem:gluing, lem:constants, lem:phase2cor}
+  Let $n \ge 2$, let $v_0 \in V$, and set
+  \[
+    T_1 \;=\; \ceil{117 \log n} + 23, \qquad
+    T_2 \;=\; \ceil{6 \log n}, \qquad
+    T \;=\; T_1 + T_2 .
+  \]
+  Then $\Pr\bigl[\, I_T = V \,\bigr] \;\ge\; 1 - \frac{2}{n}$.
+  In particular all nodes are informed after $O(\log n)$ rounds with high
+  probability.
+\end{theorem}
+
+\begin{remark}
+  The constants are deliberately crude: the proof is organized to minimize
+  the analytic toolkit, not the round count. The sharp answer is
+  $\log_2 n + \log n + o(\log n)$ (Frieze--Grimmett \cite{FG85}, Pittel
+  \cite{Pittel87}). Replacing $2/n$ by $n^{-\alpha}$ for any fixed
+  $\alpha \ge 1$ only changes the constants in $T_1, T_2$.
+\end{remark}
+
+The proof has two phases, glued by Lemma~\ref{lem:mono}:
+\begin{itemize}
+\item \textbf{Growth phase} (Section~\ref{sec:growth}): while $m_t \le n/2$,
+  each round multiplies $m_t$ by $\ge 9/8$ with probability $\ge 1/8$;
+  an exponential-moment bound for adaptive trials shows that after $T_1$
+  rounds, $m_{T_1} > n/2$ except with probability $\le 1/n$.
+\item \textbf{Saturation phase} (Section~\ref{sec:saturation}): once
+  $m_t \ge n/2$, the expected number of uninformed nodes contracts by a
+  factor $2/3$ per round; after $T_2$ further rounds Markov's inequality
+  gives $U_T = 0$ except with probability $\le 1/n$.
+\end{itemize}
+
+\section{Finite uniform probability}\label{sec:prelim}
+
+All randomness in this development is uniform over finite types, so instead
+of measure theory or \texttt{PMF} we work with plain finite sums. The
+definitions and their basic laws are those of the shared \texttt{dynamics}
+library (\texttt{Dynamics.Uniform}), which also identifies them with Mathlib's
+finite expectation \texttt{Finset.expect} and with the independent product of
+uniform distributions (\texttt{Dynamics.Bridge}).
+
+\begin{definition}[Average]\label{def:avg}
+  \lean{Dynamics.avg, Dynamics.avg_eq_expect}
+  \leanok
+  For a finite type $\alpha$ and $f \colon \alpha \to \R$,
+  $\mathrm{avg}(f) := \bigl(\sum_{a} f(a)\bigr) / |\alpha|$ is the
+  expectation of $f$ under the uniform distribution on $\alpha$.
+\end{definition}
+
+\begin{definition}[Trajectory expectation]\label{def:expList}
+  \lean{Dynamics.expList}
+  \leanok
+  \uses{def:avg}
+  For a finite type $\alpha$, $\mathrm{expList}\ \alpha\ T\ F$ is the
+  expectation of a functional $F$ of a trajectory of $T$ i.i.d.\ uniform
+  draws from $\alpha$, defined \emph{by recursion on $T$}: the head draw is
+  averaged out first, i.e.\ $\mathrm{expList}\ \alpha\ 0\ F = F(\,[]\,)$ and
+  $\mathrm{expList}\ \alpha\ (T{+}1)\ F
+    = \mathrm{avg}\bigl(a \mapsto \mathrm{expList}\ \alpha\ T\ (l \mapsto
+    F(a :: l))\bigr)$.
+  This makes ``conditioning on the first round'' a definitional unfolding
+  rather than a measure-theoretic construction.
+\end{definition}
+
+\begin{lemma}[Basic properties]\label{lem:avg-basic}
+  \lean{Dynamics.avg_le_avg, Dynamics.avg_add, Dynamics.avg_sub,
+    Dynamics.avg_const_mul, Dynamics.avg_const,
+    Dynamics.expList_le_expList, Dynamics.expList_add,
+    Dynamics.expList_const_mul, Dynamics.expList_const}
+  \leanok
+  \uses{def:avg, def:expList}
+  $\mathrm{avg}$ and $\mathrm{expList}$ are monotone, additive, and
+  homogeneous, and constants pass through unchanged. These pointwise
+  inequalities pushed through $\mathrm{avg\_le\_avg}$ /
+  $\mathrm{expList\_le\_expList}$ are the only form in which Markov's
+  inequality and union bounds are used below (Lemmas~\ref{lem:markov}
+  and~\ref{lem:revmarkov}); they are not separately formalized lemmas.
+\end{lemma}
+
+\begin{theorem}[Faithfulness of the model]\label{thm:faithful}
+  \lean{Dynamics.expList_eq_avg_ofFn}
+  \leanok
+  \uses{def:expList}
+  $\mathrm{expList}\ \alpha\ T\ F$ equals the uniform average of $F$ over
+  \emph{all} length-$T$ sequences of draws, i.e.\ over the product
+  probability space $\mathrm{Fin}\ T \to \alpha$ of $T$ i.i.d.\ uniform
+  rounds. This confirms that the recursive definition of
+  Definition~\ref{def:expList} is the textbook object.
+\end{theorem}
+
+\section{Elementary inequalities}\label{sec:ineq}
+
+We write $x := \tfrac{1}{n-1}$, so $0 < x \le 1$ for $n \ge 2$.
+
+\begin{lemma}[Bernoulli]\label{lem:bernoulli}
+  \lean{RumorPush.one_sub_mul_le_pow}
+  \leanok
+  For all real $y \ge -1$ (we only use $y\in[-1,1]$) and $m \in \N$:
+  $(1+y)^m \ge 1 + my$. Equivalently, with $y = -x$:
+  $1 - mx \le (1-x)^m$.
+\end{lemma}
+
+\begin{lemma}[Second-order lower bound, ``Bonferroni'']\label{lem:bonferroni}
+  \lean{RumorPush.mul_sub_sq_le_one_sub_pow, RumorPush.half_mul_le_one_sub_pow}
+  \leanok
+  \uses{lem:bernoulli}
+  For $0 \le x \le 1$ and $m \in \N$:
+  \[
+    1-(1-x)^m \;\ge\; mx - \binom{m}{2}x^2 \;\ge\; mx\Bigl(1-\frac{mx}{2}\Bigr),
+  \]
+  and consequently $mx/2 \le 1-(1-x)^m$ whenever $mx \le 1$.
+\end{lemma}
+
+\begin{lemma}[Upper bound without $e$]\label{lem:upper}
+  \lean{RumorPush.pow_one_sub_le_one_div}
+  \leanok
+  \uses{lem:bernoulli}
+  For $0 \le x \le 1$ and $m \in \N$: $(1-x)^m \le \dfrac{1}{1+mx}$.
+\end{lemma}
+
+\begin{lemma}[Logarithm bounds]\label{lem:logbounds}
+  \lean{RumorPush.one_sub_inv_le_log}
+  \leanok
+  For $x > 0$: $1 - \tfrac1x \le \log x$. (The formalization only needs this
+  left inequality, applied at $x = 9/8,\ 16/15,\ 3/2$, together with
+  Mathlib's numeric bound $\log 2 < 0.6931471808$.)
+\end{lemma}
+
+\begin{lemma}[Markov's inequality, finite uniform version]\label{lem:markov}
+  \lean{Dynamics.avg_le_avg}
+  \leanok
+  \uses{def:avg}
+  Let $\Omega$ be a finite nonempty set with the uniform measure,
+  $f \colon \Omega \to \R$ with $f \ge 0$, and $a > 0$. Then
+  $\Pr[f \ge a] \le \E[f]/a$. In particular, if $f$ takes values in $\N$,
+  then $\Pr[f \ne 0] \le \E[f]$.
+\end{lemma}
+
+\begin{lemma}[Reverse Markov for bounded variables]\label{lem:revmarkov}
+  \lean{Dynamics.avg_le_avg}
+  \leanok
+  \uses{def:avg}
+  Let $f \colon \Omega \to \R$ with $0 \le f \le b$ pointwise, $b > 0$, and
+  let $0 < a < b$. Then $\Pr[f \ge a] \ge \dfrac{\E[f] - a}{b}$. (As with
+  Lemma~\ref{lem:markov}, the formalization does not isolate this as a
+  named lemma: each use site supplies its own pointwise bound and pushes it
+  through $\mathrm{avg\_le\_avg}$, e.g.\ in the proof of
+  Lemma~\ref{lem:goodround}.)
+\end{lemma}
+
+\section{One-round estimates}\label{sec:oneround}
+
+Fix an informed set $I$ with $|I| = m \ge 1$ and let $\omega \in R_n$ be a
+uniform round configuration. All statements in this section concern this
+single round; by independence of the rounds they apply verbatim to the
+conditional law of round $t$ given $I_t = I$.
+
+\begin{lemma}[Contact probability]\label{lem:contact}
+  \lean{RumorPush.avg_not_contacted}
+  \leanok
+  \uses{def:step, def:avg}
+  For any fixed $u \notin I$,
+  \[
+    \Pr_\omega\bigl[u \in \mathrm{step}(I,\omega)\bigr]
+    \;=\; 1 - \Bigl(1-\frac{1}{n-1}\Bigr)^{m}.
+  \]
+  The Lean proof is the only place where a probability is \emph{computed}
+  rather than estimated: it counts round configurations avoiding $u$ on $I$
+  via an explicit equivalence to a product of subtypes and
+  \texttt{Fintype.card\_pi}.
+\end{lemma}
+
+\begin{lemma}[Expected growth]\label{lem:expgrowth}
+  \lean{RumorPush.avg_card_step}
+  \leanok
+  \uses{lem:contact, lem:bonferroni}
+  Let $N(\omega) = |\mathrm{step}(I,\omega)| - m$ be the number of newly
+  informed nodes. The formalization gives the \emph{exact} formula
+  \[
+    \E_\omega[|\mathrm{step}(I,\omega)|] \;=\;
+      m + (n-m)\bigl(1-(1-x)^m\bigr),
+  \]
+  from which, if $1 \le m \le n/2$: $\E_\omega[N] \ge m/4$ (using
+  Lemma~\ref{lem:bonferroni} and $n - m \ge n/2$, $mx \le 1$).
+\end{lemma}
+
+\begin{lemma}[A good round has constant probability]\label{lem:goodround}
+  \lean{RumorPush.prob_goodRound}
+  \leanok
+  \uses{lem:expgrowth, lem:atmost, lem:revmarkov}
+  If $1 \le m \le n/2$, then
+  $\Pr_\omega\bigl[\,|\mathrm{step}(I,\omega)| \ge \tfrac{9}{8}\,m\,\bigr]
+    \ge \tfrac18$.
+\end{lemma}
+
+\begin{lemma}[Contraction above half]\label{lem:contract}
+  \lean{RumorPush.avg_uninformed_le}
+  \leanok
+  \uses{lem:contact, lem:upper}
+  If $m \ge n/2$, then for every fixed $u \notin I$,
+  $\Pr_\omega[u \notin \mathrm{step}(I,\omega)] = (1-x)^m \le \tfrac23$, and
+  consequently, with $U' := n - |\mathrm{step}(I,\omega)|$,
+  $\E_\omega[U'] \le \tfrac23(n-m)$.
+\end{lemma}
+
+\section{Adaptive Bernoulli trials}\label{sec:adaptive}
+
+\begin{definition}[Good rounds]\label{def:good}
+  \lean{RumorPush.goodRound, RumorPush.goodCount}
+  \leanok
+  \uses{def:step}
+  A round is \emph{good} if it multiplies the informed set by $\ge 9/8$, or
+  if the informed set already exceeds $n/2$:
+  \[
+    X_t \;=\; \mathbf{1}\Bigl[\, m_{t+1} \ge \tfrac98\, m_t
+    \;\;\text{or}\;\; m_t > \tfrac n2 \,\Bigr] \in \{0,1\}.
+  \]
+  $\mathrm{goodCount}$ counts the good rounds along a trajectory. By
+  Lemma~\ref{lem:goodround} (applied when $m_t \le n/2$; trivial otherwise),
+  $\Pr[X_t = 1 \mid \omega_0,\dots,\omega_{t-1}] \ge \tfrac18$ for every
+  prefix, since $\omega_t$ is independent of the prefix and
+  $\mathrm{expList}$ conditions on it definitionally.
+\end{definition}
+
+\begin{lemma}[Exponential moment for adaptive trials]\label{lem:adaptive}
+  \lean{RumorPush.expList_half_pow_goodCount}
+  \leanok
+  \uses{def:expList, def:good, lem:goodround}
+  For every $T$ and every nonempty $I$,
+  \[
+    \E\Bigl[\bigl(\tfrac12\bigr)^{\mathrm{goodCount}(I,\,\cdot\,)}\Bigr]
+      \;\le\; \Bigl(\frac{15}{16}\Bigr)^{T}
+  \]
+  over $T$ rounds started at $I$. (This specializes the textbook
+  ``$\E[s^G] \le (1-p(1-s))^T$ for adaptive $\{0,1\}$-trials with
+  per-step success probability $\ge p$'' at $p = 1/8$, $s = 1/2$; the
+  formalization proves the specialized statement directly by induction on
+  $T$ rather than the general one, since only this instance is needed. The
+  ensuing tail bound $\Pr[G < L] \le 2^{L}(15/16)^{T}$ (via
+  $s^{L}\Pr[G<L] \le \E[s^G]$) is likewise not isolated as a separate
+  lemma; it is proved inline inside Lemma~\ref{lem:phase1}
+  (\texttt{phase1}).
+\end{lemma}
+
+\section{Push: the growth phase}\label{sec:growth}
+
+\begin{lemma}[Enough good rounds force half-saturation]\label{lem:force}
+  \lean{RumorPush.pow_goodCount_mul_card_le_card_run}
+  \leanok
+  \uses{def:good, lem:mono}
+  Let $L \in \N$ satisfy $(9/8)^L > n/2$. If the informed set never exceeds
+  $n/2$ up to time $T_1$, then along that trajectory
+  $m_{T_1} \ge (9/8)^{\mathrm{goodCount}} \cdot m_0$: every good round
+  multiplies $m_t$ by $\ge 9/8$ and every round is non-decreasing
+  (Lemma~\ref{lem:mono}), so $\mathrm{goodCount} \ge L$ would force
+  $m_{T_1} > n/2$, a contradiction; hence
+  $\mathrm{goodCount} < L \Rightarrow m_{T_1} \le n/2$ is impossible to rule
+  out only via the deterministic growth bound stated here.
+\end{lemma}
+
+\begin{lemma}[Phase 1]\label{lem:phase1}
+  \lean{RumorPush.phase1}
+  \leanok
+  \uses{lem:force, lem:adaptive}
+  If $(9/8)^L \ge n$, then after $T_1$ rounds the informed set is still
+  $\le n/2$ with probability at most $2^{L}\,(15/16)^{T_1}$.
+\end{lemma}
+
+\begin{lemma}[Admissible constants]\label{lem:constants}
+  \lean{RumorPush.numeric_A, RumorPush.numeric_B}
+  \leanok
+  \uses{lem:phase1, lem:logbounds}
+  With $L = \ceil{9 \log n} + 1$ we have $(9/8)^L \ge n$
+  (\texttt{numeric\_A}), and with $T_1 = \ceil{117 \log n} + 23$ we have
+  $2^{L}(15/16)^{T_1} \le 1/n$ (\texttt{numeric\_B}), using
+  $\log\tfrac98 \ge \tfrac19$, $\log\tfrac{16}{15} \ge \tfrac1{16}$ and
+  $\log 2 < 0.6932$. Combined with Lemma~\ref{lem:phase1}:
+  $\Pr[m_{T_1} \le n/2] \le 1/n$. The clean statement to formalize is that
+  \emph{any} $L, T_1$ satisfying these two numeric inequalities work; the
+  values above merely exhibit admissible ones.
+\end{lemma}
+
+\section{Push: the saturation phase}\label{sec:saturation}
+
+\begin{lemma}[Phase 2]\label{lem:phase2}
+  \lean{RumorPush.saturation}
+  \leanok
+  \uses{lem:contract}
+  Let $A = \{m_{T_1} > n/2\}$ (an event determined by the first $T_1$
+  coordinates). Then for every $s \ge 0$,
+  $\E\bigl[\, U_{T_1 + s}\, \mathbf{1}_A \,\bigr] \le (2/3)^{s}\, n$, by
+  induction on $s$ using Lemma~\ref{lem:contract} at each step (monotonicity
+  keeps $m_{T_1+s} > n/2$ on $A$).
+\end{lemma}
+
+\begin{corollary}\label{lem:phase2cor}
+  \lean{RumorPush.numeric_C}
+  \leanok
+  \uses{lem:phase2, lem:markov, lem:logbounds}
+  With $T_2 = \ceil{6 \log n}$: $\Pr[\, U_T \ge 1 \text{ and } A \,]
+    \le n\,(2/3)^{T_2} \le 1/n$. ($U_T$ is $\N$-valued, so Markov applied to
+  $U_T \mathbf{1}_A$ and Lemma~\ref{lem:phase2} give the first inequality;
+  $(2/3)^{T_2} n \le 1/n$ (\texttt{numeric\_C}) follows from
+  $\log\tfrac32 \ge \tfrac13$ and $T_2 \ge 6\log n$.)
+\end{corollary}
+
+\section{Proof of the push theorem}\label{sec:proof-main}
+
+\begin{lemma}[Gluing the two phases]\label{lem:gluing}
+  \lean{RumorPush.prNotAllInformed, RumorPush.prNotAllInformed_le}
+  \leanok
+  \uses{lem:phase1, lem:phase2, lem:mono}
+  Let $\mathrm{prNotAllInformed}(n,v_0,T)$ be the probability that some node
+  is still uninformed after $T$ rounds started at $v_0$. For all
+  $L, T_1, T_2$ with $(9/8)^L \le n$:
+  \[
+    \mathrm{prNotAllInformed}(n,v_0,T_1+T_2) \;\le\;
+      2^{L}\Bigl(\frac{15}{16}\Bigr)^{T_1} + \Bigl(\frac23\Bigr)^{T_2} n.
+  \]
+  Failure requires either phase 1 to fail (informed set still $\le n/2$
+  after $T_1$ rounds, Lemma~\ref{lem:phase1}) or phase 2 to leave an
+  uninformed node on the complementary event, controlled by
+  Lemma~\ref{lem:phase2} via Markov.
+\end{lemma}
+
+With $T_1 = \ceil{117\log n} + 23$, $T_2 = \ceil{6\log n}$, $T = T_1+T_2$,
+Theorem~\ref{thm:main} follows from Lemma~\ref{lem:gluing},
+Lemma~\ref{lem:constants} and Corollary~\ref{lem:phase2cor}:
+\[
+  \Pr[I_T \ne V] \;=\; \Pr[U_T \ge 1]
+  \;\le\; \Pr[\,\overline{A}\,] + \Pr[\,U_T \ge 1 \text{ and } A\,]
+  \;\le\; \frac1n + \frac1n \;=\; \frac2n .
+\]
+
+\section{PULL and PUSH--PULL without self-calls}\label{sec:pull}
+
+We now treat the two other protocols of Karp, Schindelhauer, Shenker and
+V\"ocking \cite{KSSV00}, driven by the \emph{same} random calls: in a round
+configuration $\omega \in R_n$ every node $v$ calls $\omega(v)$. In PULL the
+caller learns the rumor from its callee; in PUSH--PULL the rumor travels in
+both directions along every call. As for PUSH, partners are chosen among the
+other $n-1$ nodes (KSSV allow self-calls; only constants change), and the
+round count is a crude $O(\log n)$ instead of the sharp
+$\log_3 n + O(\log\log n)$ of \cite[Thm.~2.1]{KSSV00}.
+
+\begin{definition}[PULL and PUSH--PULL rounds]\label{def:pull}
+  \lean{RumorPush.pullStep, RumorPush.pullRun, RumorPush.pushPullStep,
+    RumorPush.pushPullRun, RumorPush.prPullNotAllInformed,
+    RumorPush.prPushPullNotAllInformed}
+  \leanok
+  \uses{def:process}
+  $\mathrm{pullStep}(I,\omega) = I \cup \{v : \omega(v) \in I\}$ and
+  $\mathrm{pushPullStep}(I,\omega) = \mathrm{step}(I,\omega) \cup
+  \mathrm{pullStep}(I,\omega)$; trajectories fold these steps over a list of
+  i.i.d.\ uniform rounds, and the failure probabilities are the
+  probabilities that some node is still uninformed after $T$ rounds started
+  from $\{v_0\}$.
+\end{definition}
+
+\begin{lemma}[Pathwise domination]\label{lem:pull-domination}
+  \lean{RumorPush.run_subset_pushPullRun, RumorPush.pullRun_subset_pushPullRun}
+  \leanok
+  \uses{def:pull, lem:mono}
+  With the same calls, the PUSH--PULL informed set contains the PUSH and the
+  PULL informed sets after every number of rounds.
+\end{lemma}
+
+\begin{lemma}[Independent calls]\label{lem:pull-indep}
+  \lean{Dynamics.avg_pi_prod, RumorPush.avg_tgt_mul_prod,
+    RumorPush.avg_call_mem}
+  \leanok
+  \uses{def:round, def:avg}
+  The calls $\omega(v)$, $v \in V$, of a uniform round are independent, each
+  uniform among the other $n-1$ nodes; in particular a caller $v \notin I$
+  calls into $I$ with probability $|I|/(n-1)$.
+\end{lemma}
+
+\begin{lemma}[One PULL or PUSH--PULL round, exactly]\label{lem:pull-oneround}
+  \lean{RumorPush.pull_prob_stuck_singleton, RumorPush.pull_avg_card_step,
+    RumorPush.pull_avg_uninformed, RumorPush.pull_avg_uninformed_le,
+    RumorPush.pushPull_avg_uninformed}
+  \leanok
+  \uses{lem:pull-indep, lem:contact}
+  Let $m = |I|$ and $u = n - m$. From a single informed node a PULL round
+  informs nobody with probability $(1 - \frac1{n-1})^{n-1}$. After one PULL
+  round, $\E|I'| = m + u\,\frac{m}{n-1}$ and
+  $\E[n - |I'|] = \frac{u(u-1)}{n-1} \le \frac{u^2}{n}$ (quadratic
+  shrinking). After one PUSH--PULL round,
+  $\E[n - |I'|] = \frac{u(u-1)}{n-1}\bigl(1 - \frac1{n-1}\bigr)^{m}$.
+\end{lemma}
+
+\begin{lemma}[The two-phase argument for any inflationary step]
+  \label{lem:pull-phases}
+  \lean{RumorPush.goodRoundOf, RumorPush.goodCountOf,
+    RumorPush.expList_half_pow_goodCountOf, RumorPush.phase1Of,
+    RumorPush.saturationOf, RumorPush.notAllOf_le,
+    RumorPush.notAllOf_le_two_div}
+  \leanok
+  \uses{lem:adaptive, lem:phase1, lem:phase2, lem:gluing, lem:constants,
+    lem:phase2cor}
+  Let $f(I,a) \supseteq I$ be a spreading step driven by i.i.d.\ uniform
+  rounds $a$. Suppose that from every nonempty $I$ a round is good
+  ($|f(I,a)| \ge \frac98 |I|$, or $|I| > n/2$) with probability at least
+  $1/8$, and that for $|I| \ge n/2$ the expected number of uninformed nodes
+  contracts by $2/3$. Then after $\ceil{160 \log n}$ rounds from $\{v_0\}$,
+  some node is uninformed with probability at most $2/n$. The proof is the
+  PUSH proof of Sections~\ref{sec:adaptive}--\ref{sec:proof-main}, which uses
+  no other property of $\mathrm{step}$.
+\end{lemma}
+
+\begin{lemma}[The two inputs for PULL]\label{lem:pull-good}
+  \lean{RumorPush.pull_avg_new_sq_le, RumorPush.pull_prob_goodRound,
+    RumorPush.pull_avg_uninformed_contract}
+  \leanok
+  \uses{lem:pull-indep, lem:pull-oneround}
+  A PULL round is good with probability at least $1/8$, and for
+  $|I| \ge n/2$ it contracts the expected uninformed count by $2/3$.
+\end{lemma}
+
+\begin{proof}
+  The contraction follows from $\frac{u(u-1)}{n-1} \le \frac23 u$ for
+  $u \le n/2$. For good rounds, let $X$ be the number of uninformed callers
+  that call into $I$, so $|I'| = |I| + X$. By Lemma~\ref{lem:pull-indep},
+  $\mu = \E X = \frac{(n-m)m}{n-1} \ge \max(m/2, 1/2)$ for $m \le n/2$ and,
+  the calls being pairwise independent, $\E X^2 \le \mu + \mu^2$. A round
+  with $X > \mu/4 \ge m/8$ is good, and the one-sided Paley--Zygmund
+  inequality gives
+  $\Pr[X > \mu/4] \ge \frac{(3/4)^2\mu^2}{\E X^2} \ge \frac{9\mu}{16(1+\mu)} \ge 3/16$.
+  Unlike PUSH, the reverse Markov argument of Lemma~\ref{lem:goodround} does
+  not apply, since a PULL round can inform many more than $|I|$ new nodes.
+\end{proof}
+
+\begin{theorem}[PULL and PUSH--PULL inform $K_n$ in $O(\log n)$ rounds w.h.p.]
+  \label{thm:pull}
+  \lean{RumorPush.pull_informs_all_whp, RumorPush.pushPull_informs_all_whp}
+  \leanok
+  \uses{lem:pull-phases, lem:pull-good, lem:pull-domination}
+  Let $n \ge 2$ and $v_0 \in V$. After $\ceil{160 \log n}$ rounds of PULL,
+  or of PUSH--PULL, started from $\{v_0\}$, all nodes are informed with
+  probability at least $1 - 2/n$.
+\end{theorem}
+
+\begin{proof}
+  For PULL, apply Lemma~\ref{lem:pull-phases} with the inputs of
+  Lemma~\ref{lem:pull-good}. For PUSH--PULL, the failure event is contained
+  in the PULL failure event by Lemma~\ref{lem:pull-domination}.
+\end{proof}
+
+\section{The Lean library \texttt{RumorSpread}}\label{sec:lean}
+
+Sections~\ref{sec:model} to~\ref{sec:pull} are fully formalized in the library
+\texttt{RumorSpread} of this package (namespace \texttt{RumorPush}); the build
+contains no \texttt{sorry} and the main theorem depends only on the three
+standard axioms (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}). File structure (dependency order):
+\texttt{Bounds.lean} (Section~\ref{sec:ineq}), \texttt{Dynamics.Uniform}
+of the shared \texttt{dynamics} library (Section~\ref{sec:prelim}), \texttt{Model.lean}
+(Section~\ref{sec:model}), \texttt{OneRound.lean}
+(Section~\ref{sec:oneround}), \texttt{Growth.lean}
+(Sections~\ref{sec:adaptive}--\ref{sec:growth}), \texttt{Saturation.lean}
+(Section~\ref{sec:saturation}), \texttt{Main.lean} (main theorem and
+numeric lemmas), \texttt{Dynamics.Equivalence} of the shared \texttt{dynamics} library
+(Theorem~\ref{thm:faithful}).
+PULL and PUSH--PULL (Section~\ref{sec:pull}): \texttt{PullFoldl.lean} and
+\texttt{PullModel.lean} (Definition~\ref{def:pull},
+Lemma~\ref{lem:pull-domination}), \texttt{PullIndep.lean}
+(Lemma~\ref{lem:pull-indep}), \texttt{PullOneRound.lean}
+(Lemma~\ref{lem:pull-oneround}), \texttt{PullPhases.lean}
+(Lemma~\ref{lem:pull-phases}), \texttt{PullGood.lean}
+(Lemma~\ref{lem:pull-good}), \texttt{PullMain.lean} and
+\texttt{PullPushPull.lean} (Theorem~\ref{thm:pull}).
+
+\section{Randomized rumor spreading revisited}\label{sec:doerr-kostrygin}
+We follow Doerr and Kostrygin, \emph{Randomized rumor spreading revisited} (ICALP 2017; long
+version arXiv:2303.11150), with the numbering of the long version.
+
+For Lemma~20 of the paper, the one-round estimate of its proof and a path statement are
+formalized (Lemma~\ref{lem:rumor-jump},
+\href{../../FORMALIZATION_DIFFERENCES.md#lemma-20-and-the-formalized-path-statement}{details}).
+The first stage of the proof of Theorem~43 is done with geometric phase targets, and the push,
+pull and push--pull instances use parameters inside the ranges of the paper's definitions;
+neither changes the paper's results
+(\href{../../FORMALIZATION_DIFFERENCES.md#theorem-43-and-the-push-pull-and-pushpull-protocols}{details}).
+
+\begin{definition}[Rumor-spreading processes]\label{def:rumor-process}
+\lean{Epidemics.Revisited.RumorProcess,Epidemics.Revisited.RumorProcess.informProb,Epidemics.Revisited.RumorProcess.cov,Epidemics.Revisited.RumorProcess.Homogeneous,Epidemics.Revisited.RumorProcess.notYet}\leanok
+A rumor-spreading process on $n$ nodes is a Markov kernel on the set $S$ of informed nodes under
+which informed nodes stay informed. For a round started from $S$, $\mathrm{informProb}(S,x)$ is
+the probability that $x$ is informed after the round and $\mathrm{cov}(S,x,y)$ the covariance of
+the events that $x$ and $y$ are. The tail of the spreading time is
+$\mathrm{notYet}(m,t,S)=\Pr[\text{fewer than }m\text{ nodes informed after }t\text{ rounds from
+}S]=\Pr[T(|S|,m)>t]$; expected times are bounded through all partial sums of
+$\sum_t\Pr[T>t]$. Homogeneity (Definition~6) is defined but not assumed.
+\end{definition}
+
+\begin{definition}[Upper growth and shrinking conditions]\label{def:rumor-conditions}
+\lean{Epidemics.Revisited.RumorProcess.UpperGrowth,Epidemics.Revisited.RumorProcess.UpperShrinking}\leanok\uses{def:rumor-process}
+Upper exponential growth (Definition~9): for $1\le|S|=k<fn$, every uninformed node is informed
+with probability at least $\gamma\frac kn(1-a\frac kn-\frac b{\ln n})$ and covariances are at
+most $ck/n^2$. Upper exponential shrinking (Definition~11): when $u=n-|S|\le gn$, every
+uninformed node stays uninformed with probability at most $e^{-\rho}+au/n$ and covariances are
+at most $c/u$.
+\end{definition}
+
+\begin{lemma}[Lemma 9]\label{lem:rumor-variance}
+\lean{Epidemics.Revisited.variance_card_le}\leanok\uses{def:rumor-process}
+If distinct uninformed nodes have covariance at most $c$, the number of informed nodes after one
+round has variance at most its expected increase plus $c(n-|S|)^2$.
+\end{lemma}
+\begin{proof}\leanok
+Expand the variance of a sum of indicators.
+\end{proof}
+
+\begin{lemma}[Lemma 19]\label{lem:rumor-connect}
+\lean{Epidemics.Revisited.connect_tail,Epidemics.Revisited.connect_expect}\leanok\uses{def:rumor-process}
+If every uninformed node is informed with probability at least $p$ in every round started with
+$\ell\le|S|<m$ informed nodes, then $\Pr[T(\ell,m)>r]\le\frac{n-\ell}{n-m}(1-p)^r$ and
+$E[T(\ell,m)]\le\frac{n-\ell}{n-m}\cdot\frac1p$.
+\end{lemma}
+\begin{proof}\leanok
+The potential $n-|S|$ (set to $0$ once $|S|\ge m$) contracts by $1-p$ in expectation.
+\end{proof}
+
+\begin{theorem}[Theorem 21: exponential growth]\label{thm:rumor-growth}
+\lean{Epidemics.Revisited.growth_upper_tail,Epidemics.Revisited.growth_upper_expect}\leanok\uses{def:rumor-conditions,lem:rumor-variance,lem:rumor-connect}
+Under the upper exponential growth conditions, with $\gamma$ between two positive constants and
+$af<1$, from any nonempty $S$: $\Pr[T(|S|,fn)>\lceil\log_{1+\gamma}n\rceil+r]\le Ae^{-\alpha r}$ and
+$E[T(|S|,fn)]\le\log_{1+\gamma}n+B$, with constants depending only on the parameters.
+\end{theorem}
+\begin{proof}\leanok
+Phases $k_{j+1}=k_j+E_0(k_j)$ with a round target $E_0(k)=E(k)-Ak^{3/4}$; Cantelli's inequality
+(Lemma~\ref{lem:rumor-variance}) bounds the probability of missing a target, and a phase potential
+on the iterated kernel replaces the paper's domination by geometric variables. Lemma~\ref{lem:rumor-connect}
+crosses the last stretch up to $fn$.
+\end{proof}
+
+\begin{lemma}[Lemma 20, formalized form]\label{lem:rumor-jump}
+\lean{Epidemics.Revisited.JumpsOver,Epidemics.Revisited.RumorProcess.jumpProb,Epidemics.Revisited.overshoot_round,Epidemics.Revisited.jumpProb_le}\leanok\uses{lem:rumor-variance}
+If every round started with $1\le|S|<fn$ has $p_k\le p$ and covariances at most $c/n$, then
+(one round) for every $f'\in\,]f+p(1-f),1[$, a round from $|S|<fn$ ends with at least $f'n$
+informed nodes with probability at most $C/n$; and (path form) there is $f'\in\,]f,1[$ such that
+the probability of jumping over $[fn,f'n[$ within $t$ rounds is at most $\frac Cn$ times the
+expected number of these rounds started below $fn$, i.e.\ $O(E[T(|S|,fn)]/n)$.
+\end{lemma}
+\begin{proof}\leanok
+Chebyshev's inequality with Lemma~\ref{lem:rumor-variance} for one round, then a union bound over
+the rounds along the trajectory.
+\end{proof}
+The paper's Lemma~20 states probability $1-O(1/n)$ of landing in $[fn,f'n]$. The path form
+above also counts the rounds spent below $fn$: as printed, the statement does not hold for the
+process that from every $|S|<fn$ informs all nodes with probability $c/n$ (and otherwise none),
+which satisfies the hypotheses and jumps from $1$ to $n$ with probability one
+(\href{../../FORMALIZATION_DIFFERENCES.md#lemma-20-and-the-formalized-path-statement}{details}).
+
+\begin{theorem}[Theorem 31: exponential shrinking]\label{thm:rumor-shrinking}
+\lean{Epidemics.Revisited.shrinking_upper_tail,Epidemics.Revisited.shrinking_upper_expect}\leanok\uses{def:rumor-conditions,lem:rumor-variance,lem:rumor-connect}
+Under the upper exponential shrinking conditions, with $\rho$ between two positive constants and
+$e^{-\rho_{lo}}+ag<1$, from any $S$ with $n-|S|\le gn$:
+$\Pr[T(|S|,n)>\lceil\ln n/\rho\rceil+r]\le Ae^{-\alpha r}$ and $E[T(|S|,n)]\le\ln n/\rho+B$.
+\end{theorem}
+\begin{proof}\leanok
+Lemma~\ref{lem:rumor-connect} first brings the number $u$ of uninformed nodes below $g_0n$; then
+the potential $\Phi=u+\frac\beta nu^2$ satisfies $E[\Phi']\le e^{-\rho}(1+K/n)\Phi$
+(Lemma~\ref{lem:rumor-variance} for the second moment), which replaces the paper's phase calculus.
+\end{proof}
+
+\begin{theorem}[Total spreading time]\label{thm:rumor-total}
+\lean{Epidemics.Revisited.spreading_upper_tail,Epidemics.Revisited.spreading_upper_expect}\leanok\uses{thm:rumor-growth,thm:rumor-shrinking,lem:rumor-connect}
+Under the growth conditions on $[1,fn[$, the shrinking conditions below $gn$ uninformed nodes and
+a probability at least $p>0$ of being informed in between, from any nonempty $S$:
+$\Pr[T>\lceil\log_{1+\gamma}n\rceil+\lceil\ln n/\rho\rceil+r]\le Ae^{-\alpha r}$ and
+$E[T]\le\log_{1+\gamma}n+\ln n/\rho+B$.
+\end{theorem}
+\begin{proof}\leanok
+Compose the three exponential tails (Theorem~\ref{thm:rumor-growth}, Lemma~\ref{lem:rumor-connect},
+Theorem~\ref{thm:rumor-shrinking}) by the Markov property at fixed times, and sum the tail.
+\end{proof}
+
+\begin{definition}[Upper double exponential shrinking conditions]\label{def:rumor-double}
+\lean{Epidemics.Revisited.RumorProcess.UpperDoubleShrinking,Epidemics.Revisited.RumorProcess.FastFinishing}\leanok\uses{def:rumor-process}
+Definition~13: when $n^{1-\alpha}\le u=n-|S|\le gn$, every uninformed node stays uninformed with
+probability at most $a(u/n)^{\ell-1}$ and covariances are at most $cn/u^2$. Fast finishing (the
+second hypothesis of Theorem~43): when $u\le n^{1-\alpha}$, every uninformed node stays
+uninformed with probability at most $n^{-\tau}$.
+\end{definition}
+
+\begin{theorem}[Theorem 43: double exponential shrinking]\label{thm:rumor-double}
+\lean{Epidemics.Revisited.double_shrinking_upper_tail,Epidemics.Revisited.double_shrinking_upper_expect}\leanok\uses{def:rumor-double,lem:rumor-variance}
+Let $\ell>1$, $a,c\ge0$, $g,\alpha\in[0,1]$, $ag^{\ell-1}<1$ and $\tau>0$. Under the upper double
+exponential shrinking conditions and fast finishing, from any $S$ with $n-|S|\le gn$:
+$\Pr[T(|S|,n)>\lceil\log_\ell\ln n\rceil+r]\le Cn^{A'-\alpha'r}$ and
+$E[T(|S|,n)]\le\log_\ell\ln n+B$.
+\end{theorem}
+\begin{proof}\leanok
+Three stages. Geometric targets $g\mu^jn$, $\mu=(1+ag^{\ell-1})/2$, bring $u$ below $g_0n$ in a
+constant number of phases; double exponential targets $\varepsilon_{j+1}=2a_1\varepsilon_j^\ell$,
+i.e.\ $\varepsilon_j=e^{-(\kappa+\ell^jD_0)}$, bring it below $\varepsilon_Jn\le n^{1-\beta/(2\ell)}$
+in $J\le\log_\ell\ln n$ phases; below that, every uninformed node stays uninformed with
+probability at most $n^{-\tau_3}$ and Markov's inequality finishes. A phase fails with
+probability at most $n^{-2\delta}$ (Chebyshev with Lemma~\ref{lem:rumor-variance} above
+$n^{1-\alpha}$ uninformed nodes, Markov with fast finishing below), and the phase potential
+$\lambda^{J-j}$, $\lambda=n^\delta$, contracts by $n^{-2\delta}+n^{-\delta}$ per round. The
+paper's first stage uses Lemma~19, whose tail rate does not depend on $n$; the per-round
+Chebyshev bound gives the polynomial tail.
+\end{proof}
+
+\begin{theorem}[Total spreading time, double exponential shrinking]\label{thm:rumor-total-double}
+\lean{Epidemics.Revisited.spreading_upper_tail_double,Epidemics.Revisited.spreading_upper_expect_double}\leanok\uses{thm:rumor-growth,thm:rumor-double,lem:rumor-connect}
+Under the growth conditions on $[1,fn[$, the double exponential shrinking conditions and fast
+finishing below $gn$ uninformed nodes ($g>0$), and a probability at least $p>0$ of being informed
+in between, from any nonempty $S$:
+$\Pr[T>\lceil\log_{1+\gamma}n\rceil+\lceil\log_\ell\ln n\rceil+r]\le Ae^{-\kappa r}$ and
+$E[T]\le\log_{1+\gamma}n+\log_\ell\ln n+B$.
+\end{theorem}
+\begin{proof}\leanok
+As Theorem~\ref{thm:rumor-total}, with Theorem~\ref{thm:rumor-double} in the last stage (its
+polynomial tail is an exponential tail once $\ln n\ge1$).
+\end{proof}
+
+\begin{definition}[Push, pull and push--pull on $K_n$]\label{def:rumor-protocols}
+\lean{Epidemics.Revisited.calls,Epidemics.Revisited.pushRound,Epidemics.Revisited.pullRound,Epidemics.Revisited.pushPullRound,Epidemics.Revisited.push,Epidemics.Revisited.pull,Epidemics.Revisited.pushPull}\leanok\uses{def:rumor-process}
+In a round every node calls a uniformly random node (itself included), independently. Push:
+informed nodes inform the nodes they call. Pull: uninformed nodes calling an informed node become
+informed. Push--pull: both.
+\end{definition}
+
+These protocols allow calls to oneself, as in the paper. Sections~\ref{sec:model}
+to~\ref{sec:pull} treat the same three protocols with calls among the other $n-1$ nodes only:
+there the bounds are $O(\log n)$ with explicit constants, for every $n\ge2$, while here they are
+sharp, with constants and a threshold on $n$ that are only shown to exist. The two models are
+different processes, and neither development uses the other.
+
+\begin{lemma}[One-round quantities and conditions]\label{lem:rumor-protocol-conditions}
+\lean{Epidemics.Revisited.push_informProb,Epidemics.Revisited.pull_informProb,Epidemics.Revisited.pushPull_informProb,Epidemics.Revisited.push_homogeneous,Epidemics.Revisited.pull_homogeneous,Epidemics.Revisited.pushPull_homogeneous,Epidemics.Revisited.push_cov_nonpos,Epidemics.Revisited.pull_cov_eq_zero,Epidemics.Revisited.pushPull_cov_nonpos,Epidemics.Revisited.push_upperGrowth,Epidemics.Revisited.push_upperShrinking,Epidemics.Revisited.pull_upperGrowth,Epidemics.Revisited.pull_upperDoubleShrinking,Epidemics.Revisited.pull_fastFinishing,Epidemics.Revisited.pushPull_upperGrowth,Epidemics.Revisited.pushPull_upperDoubleShrinking,Epidemics.Revisited.pushPull_fastFinishing}\leanok\uses{def:rumor-protocols,def:rumor-conditions,def:rumor-double}
+With $k=|S|$ informed nodes, an uninformed node is informed with probability
+$1-(1-\frac1n)^k$ (push), $\frac kn$ (pull), $1-(1-\frac1n)^k(1-\frac kn)$ (push--pull);
+distinct uninformed nodes are nonpositively correlated (independent for pull). Hence push
+satisfies the upper growth conditions with $\gamma=1$, $a=\frac12$ and the upper shrinking
+conditions with $\rho=1$, $a=\frac2e$, $g=\frac12$; pull and push--pull satisfy the growth
+conditions with $\gamma=1$, $a=0$ and $\gamma=2$, $a=\frac34$, and the double exponential
+shrinking conditions with $\ell=2$, $a=1$, $g=\alpha=\frac12$ and fast finishing with
+$\tau=\frac12$ (all with $b=c=0$, $f=\frac12$).
+\end{lemma}
+\begin{proof}\leanok
+The calls are independent uniform coordinates, so the events ``$x$ stays uninformed'' and
+``$x$ and $y$ stay uninformed'' have product probabilities. The bounds use
+$(1-x)^k\le1-kx+(kx)^2/2$ and $e^t\le1+2t$ on $[0,1]$.
+\end{proof}
+
+\begin{theorem}[Theorems 51, 52, 53: push, pull, push--pull, upper bounds]\label{thm:rumor-protocols}
+\lean{Epidemics.Revisited.push_spreading_tail,Epidemics.Revisited.push_spreading_expect,Epidemics.Revisited.pull_spreading_tail,Epidemics.Revisited.pull_spreading_expect,Epidemics.Revisited.pushPull_spreading_tail,Epidemics.Revisited.pushPull_spreading_expect}\leanok\uses{lem:rumor-protocol-conditions,thm:rumor-total,thm:rumor-total-double}
+From any nonempty set of informed nodes on $K_n$, all nodes are informed within
+$\lceil\log_2n\rceil+\lceil\ln n\rceil+r$ (push), $\lceil\log_2n\rceil+\lceil\log_2\ln n\rceil+r$
+(pull) and $\lceil\log_3n\rceil+\lceil\log_2\ln n\rceil+r$ (push--pull) rounds, except with
+probability at most $Ae^{-\kappa r}$; the expected times are at most $\log_2n+\ln n+B$,
+$\log_2n+\log_2\ln n+B$ and $\log_3n+\log_2\ln n+B$.
+\end{theorem}
+\begin{proof}\leanok
+Instantiate Theorem~\ref{thm:rumor-total} (push) and Theorem~\ref{thm:rumor-total-double}
+(pull, push--pull) with Lemma~\ref{lem:rumor-protocol-conditions}; the middle range is empty since
+$f=g=\frac12$.
+\end{proof}
+
+\section{Rumor spreading revisited: lower bounds for push, pull and push--pull}\label{sec:doerr-kostrygin-lower}
+The lower halves of Theorems~51 to~53 of Doerr and Kostrygin (same paper and numbering as
+Section~\ref{sec:doerr-kostrygin}): started from one informed node, push, pull and push--pull
+need $\log_2n+\ln n$, $\log_2n+\log_2\ln n$ and $\log_3n+\log_2\ln n$ rounds minus $O(1)$, in
+expectation and with exponential tails. With Theorem~\ref{thm:rumor-protocols} this determines the
+spreading times up to additive constants. The general lower bounds (Theorems~27, 38 and~48) are
+not formalized: the paper joins them through Lemma~20 (see Lemma~\ref{lem:rumor-jump}), and the
+formal proofs take a direct route for the instances. The growth phase is bounded by the first
+moment, the final phase by a round-by-round lower envelope, and the two are joined at a fixed time.
+
+The direct route also avoids a comparison between starting states (Theorems~38 and~48 start
+from an exact number of uninformed nodes, which the process started from one node need not
+visit). A few smaller points of reading are listed in the
+\href{../../FORMALIZATION_DIFFERENCES.md#lower-bounds-of-theorems-51-to-53-lowerlean}{differences}; none affects the paper's statements.
+
+\begin{lemma}[Lower envelopes and joining at a fixed time]\label{lem:rumor-lower-generic}
+\lean{Epidemics.Revisited.envelope_le,Epidemics.Revisited.envelope_seq_le,Epidemics.Revisited.reach_le_of_expect_card_le,Epidemics.Revisited.reach_add_le}\leanok\uses{def:rumor-process}
+Let $V$ be an observable of a Markov kernel and $(g_i)$, $(\delta_i)$ sequences with
+$\delta_i\ge0$. If from every state with $V\ge g_i$ the observable falls below $g_{i+1}$ in one
+round with probability at most $\delta_i$, then from a state with $V\ge g_0$ it is below $g_t$
+after $t$ rounds with probability at most $\sum_{i<t}\delta_i$ (the round-by-round form of
+Lemmas~42 and~50). For a rumor-spreading process: if one round multiplies the expected number of
+informed nodes by at most $\mu$, then $\Pr[T(|S|,m)\le t]\le\mu^t|S|/m$; and if every state with
+fewer than $m'$ informed nodes reaches $m$ within $t$ rounds with probability at most $B$, then
+$\Pr[T(|S|,m)\le s+t]\le\Pr[T(|S|,m')\le s]+B$.
+\end{lemma}
+\begin{proof}\leanok
+Induction on $t$ for the envelope; Markov's inequality on $E|S_t|\le\mu^t|S|$; the Markov
+property at time $s$.
+\end{proof}
+
+\begin{lemma}[Expectations and growth]\label{lem:rumor-lower-growth}
+\lean{Epidemics.Revisited.push_expect_card_le,Epidemics.Revisited.push_expect_uninformed,Epidemics.Revisited.push_growth_lower,Epidemics.Revisited.pull_expect_card_le,Epidemics.Revisited.pull_expect_uninformed,Epidemics.Revisited.pull_growth_lower,Epidemics.Revisited.pushPull_expect_card_le,Epidemics.Revisited.pushPull_expect_uninformed,Epidemics.Revisited.pushPull_growth_lower}\leanok\uses{lem:rumor-protocol-conditions,lem:rumor-lower-generic}
+After one round from $S$, $E|S'|\le2|S|$ (push, pull) and $E|S'|\le3|S|$ (push--pull), and
+$E[n-|S'|]=(n-|S|)(1-\frac1n)^{|S|}$, $(n-|S|)(1-\frac{|S|}n)$ and
+$(n-|S|)(1-\frac1n)^{|S|}(1-\frac{|S|}n)$. Hence $\Pr[T(|S|,m)\le t]\le2^t|S|/m$ (push, pull) and
+$3^t|S|/m$ (push--pull).
+\end{lemma}
+\begin{proof}\leanok
+Sum the exact probabilities of Lemma~\ref{lem:rumor-protocol-conditions} over the uninformed
+nodes, with $1-(1-\frac1n)^k\le\frac kn$; then Lemma~\ref{lem:rumor-lower-generic}.
+\end{proof}
+
+\begin{lemma}[One round of the final phase; Lemmas 39 and 49]\label{lem:rumor-lower-round}
+\lean{Epidemics.Revisited.push_round_lower,Epidemics.Revisited.pull_round_lower,Epidemics.Revisited.pushPull_round_lower}\leanok\uses{lem:rumor-protocol-conditions,lem:rumor-variance,lem:rumor-lower-growth}
+Let $u=n-|S|$ and $u'$ the number of uninformed nodes after one round. Push, at any level
+$4\le v\le u$: $\Pr[u'<v/e-v^{3/4}]\le v^{-1/2}$. Pull: $\Pr[u'<u^2/(2n)]\le4n^2/u^3$.
+Push--pull: $\Pr[u'<u^2/(2en)]\le4e^2n^2/u^3$.
+\end{lemma}
+\begin{proof}\leanok
+Chebyshev's inequality on the lower tail of $u'$, with $\mathrm{Var}[u']\le u$
+(Lemma~\ref{lem:rumor-variance} with nonpositive covariances) and $E[u']\ge u/e$ (push, from
+$(1-\frac1n)^k\ge e^{-1}$ for $k<n$), $E[u']=u^2/n$ (pull), $E[u']\ge u^2/(en)$ (push--pull).
+\end{proof}
+
+\begin{theorem}[Final phase of push; Theorem 38 for push]\label{thm:rumor-lower-final-push}
+\lean{Epidemics.Revisited.push_final_lower}\leanok\uses{lem:rumor-lower-round,lem:rumor-lower-generic}
+For every $n$, every $S$ with $u=n-|S|$ uninformed nodes and every $t$:
+$\Pr[T(|S|,n)\le t]\le1600\,e^{(t-\ln u)/2}$.
+\end{theorem}
+\begin{proof}\leanok
+Lower envelope (Lemma~\ref{lem:rumor-lower-generic}) along the explicit targets
+$g_i=q_i^3(q_i-20)$, $q_i=(ue^{-i})^{1/4}$, which replace the paper's recursive $u_{j+1}=E_0(u_j)$
+(Lemma~40). The step $g(qe^{-1/4})\le g(q)/e-g(q)^{3/4}$ reduces to $c^4-20c+20\le0$ for
+$c=e^{1/4}$; while $q_i\ge40$, round $i$ fails with probability at most $2/q_i^2$
+(Lemma~\ref{lem:rumor-lower-round}) and these failure probabilities sum to at most
+$4e^{(t-\ln u)/2}$; when $q_t<40$ the bound exceeds $1$.
+\end{proof}
+
+\begin{theorem}[Final phase of pull and push--pull; Theorem 48 with $\ell=2$]\label{thm:rumor-lower-final-double}
+\lean{Epidemics.Revisited.pull_final_lower,Epidemics.Revisited.pushPull_final_lower}\leanok\uses{lem:rumor-lower-round,lem:rumor-lower-generic}
+For $n\ge3$, every $S$ with $2|S|\le n$ and every $t\le\log_2\ln n-5$:
+$\Pr[T(|S|,n)\le t]\le128\,n^{-1/2}$ (pull) and $128e^2n^{-1/2}$ (push--pull).
+\end{theorem}
+\begin{proof}\leanok
+Lower envelope along the double exponential targets $g_i=2n(1/4)^{2^i}$ (pull) and
+$2en(1/(4e))^{2^i}$ (push--pull), the paper's $\varepsilon_{j+1}=E(\varepsilon_j)/2$, with
+Lemma~\ref{lem:rumor-lower-round}. The paper's exponent $-1+2\alpha\ell$ is replaced by the weaker
+$-1/2$, which comes from the cruder variance bound and suffices below.
+\end{proof}
+
+\begin{theorem}[Theorems 51, 52, 53: push, pull, push--pull, lower bounds]\label{thm:rumor-protocols-lower}
+\lean{Epidemics.Revisited.push_spreading_lower_tail,Epidemics.Revisited.push_spreading_lower_expect,Epidemics.Revisited.pull_spreading_lower_tail,Epidemics.Revisited.pull_spreading_lower_expect,Epidemics.Revisited.pushPull_spreading_lower_tail,Epidemics.Revisited.pushPull_spreading_lower_expect}\leanok\uses{lem:rumor-lower-growth,thm:rumor-lower-final-push,thm:rumor-lower-final-double,lem:rumor-lower-generic}
+There are $A$, $B$, $\kappa>0$ and $N$ such that, for $n\ge N$ and one informed node on $K_n$, all
+nodes are informed within $\lfloor\log_2n\rfloor+\lfloor\ln n\rfloor-r$ (push),
+$\lfloor\log_2n\rfloor+\lfloor\log_2\ln n\rfloor-r$ (pull) and
+$\lfloor\log_3n\rfloor+\lfloor\log_2\ln n\rfloor-r$ (push--pull) rounds with probability at most
+$Ae^{-\kappa r}$; the expected times are at least $\log_2n+\ln n-B$, $\log_2n+\log_2\ln n-B$ and
+$\log_3n+\log_2\ln n-B$ (stated for every partial sum $\sum_{t<R}\Pr[T>t]$ with $R$ at least the
+bound).
+\end{theorem}
+\begin{proof}\leanok
+Join the two phases at a fixed time (Lemma~\ref{lem:rumor-lower-generic}) with $m'=n/2$. Push:
+after $\lfloor\log_2n\rfloor-\lceil r/2\rceil$ rounds at most $n/2$ nodes are informed except with
+probability $O(2^{-r/2})$ (Lemma~\ref{lem:rumor-lower-growth}), and from there
+Theorem~\ref{thm:rumor-lower-final-push} bounds the rest. Pull and push--pull: the same with
+$\lfloor\log_2\ln n\rfloor-5$ rounds for the final phase (Theorem~\ref{thm:rumor-lower-final-double}),
+whose $n^{-1/2}$ becomes $e^{-(\ln2/4)r}$ since a nontrivial time forces $r\le2\log_2n$. The tails
+have rate $\kappa=\ln2/4$; the expectations follow by summing the tail series.
+\end{proof}
+
+\section{COBRA and BIPS: the model}\label{sec:crr-cobra-bips}
+We follow Cooper, Radzik and Rivera, \emph{The coalescing-branching random walk on expanders and
+the dual epidemic process}, PODC 2016 (arXiv:1602.05768). The duality itself (their Theorem~4)
+is in the next section.
+\begin{definition}[Rounds of neighbour choices]\label{def:choices}
+\lean{Epidemics.Choices,Epidemics.instFintypeChoices,Epidemics.choices_nonempty}\leanok
+In a round $r$, every vertex $x$ of a finite graph $G$ samples $k$ neighbours
+$r(x,0),\dots,r(x,k-1)$. A uniform round is exactly the paper's sampling: $k$ uniform neighbours
+with replacement, independently for every vertex; $t$ i.i.d.\ uniform rounds are averaged with
+\texttt{Dynamics.expList}. If $G$ is connected and has at least two vertices, rounds exist.
+\end{definition}
+\begin{proof}\leanok
+Every vertex of a connected graph with at least two vertices has a neighbour.
+\end{proof}
+\begin{definition}[COBRA and BIPS]\label{def:cobra}
+\lean{Epidemics.cobraStep,Epidemics.cobraRun,Epidemics.bipsStep,Epidemics.bipsRun}\leanok\uses{def:choices}
+COBRA from $C_0=C$: $C_{s+1}=\{r_{s+1}(x,i) : x\in C_s,\ i<k\}$. BIPS with persistent source $v$
+from $A_0$: $A_{s+1}=\{v\}\cup\{u : \exists i,\ r_{s+1}(u,i)\in A_s\}$.
+\end{definition}
+
+\section{COBRA--BIPS duality}
+\begin{lemma}[Time reversal of i.i.d.\ rounds]\label{lem:reverse}
+\lean{Dynamics.expList_comp_reverse,Dynamics.expList_congr_length}\leanok
+For every functional $F$ of $T$ i.i.d.\ uniform rounds,
+$\mathbb E[F(r_T,\dots,r_1)]=\mathbb E[F(r_1,\dots,r_T)]$.
+\end{lemma}
+\begin{proof}\leanok
+The uniform average over $\mathrm{Fin}\,T\to\alpha$ is invariant under $\omega\mapsto\omega\circ\mathrm{rev}$
+(the time-reversal lemma of the shared \texttt{dynamics} package).
+\end{proof}
+\begin{lemma}[Pathwise duality]\label{lem:pathwise}
+\lean{Epidemics.cobra_hit_iff_bips_reverse}\leanok\uses{def:cobra}
+For all rounds $r_1,\dots,r_t$: COBRA from $C$ along $r_1,\dots,r_t$ visits $v$ at some time
+$s\le t$ (time $0$ included) iff BIPS from $\{v\}$ along $r_t,\dots,r_1$ infects a vertex of $C$.
+\end{lemma}
+\begin{proof}\leanok
+Induction on $t$, generalizing $C$. Both sides say that a chain $x_0\in C$,
+$x_j=r_j(x_{j-1},i_j)$, reaches $v$ within $t$ steps: COBRA unfolds the first round, BIPS the
+last round of the reversed sequence.
+\end{proof}
+\begin{theorem}[Theorem 4 of Cooper--Radzik--Rivera]\label{thm:duality}
+\lean{Epidemics.cobra_bips_duality,Epidemics.cobra_bips_duality_singleton}\leanok\uses{lem:reverse,lem:pathwise}
+For every finite graph, every $k$, every vertex $v$, set $C$ and time $t$:
+$\hat{\mathbb P}(\mathrm{Hit}_C(v)>t\mid C_0=C)=\mathbb P(C\cap A_t=\emptyset\mid A_0=\{v\})$. In
+particular (equation (2)), $\hat{\mathbb P}(\mathrm{Hit}_u(v)>t)=\mathbb P(u\notin A_t\mid A_0=\{v\})$.
+The paper assumes $G$ connected and regular and $k\ge1$; none of this is needed.
+\end{theorem}
+\begin{proof}\leanok
+Lemma~\ref{lem:pathwise} identifies the two events after reversing the rounds, and
+Lemma~\ref{lem:reverse} says that reversing the rounds preserves their law. The paper proves the
+theorem instead by induction on $t$ with one-step conditioning.
+\end{proof}
+\begin{theorem}[Theorem 4 as a duality of kernels]\label{thm:duality-kernels}
+\lean{Epidemics.bipsSourceStep,Epidemics.cobraStopStep,Epidemics.cobraStopped,Epidemics.bipsKernel,Epidemics.cobraStopStep_inter_eq_empty_iff,Epidemics.cobraStopped_eq_ofStep,Epidemics.cobra_bips_dual,Epidemics.cobra_bips_duality_hitProb,Epidemics.not_mem_foldl_cobraStopStep,Epidemics.foldl_bipsSourceStep,Epidemics.cobra_bips_duality_of_dual}\leanok\uses{def:cobra,thm:duality}
+Assume that rounds exist. COBRA stopped when it visits $v$ and BIPS with source $v$, on the sets
+that contain $v$, are dual with respect to $H(C,A)=1\{C\cap A=\emptyset\}$:
+$\E_C[H(C_1,A)]=\E_A[H(C,A_1)]$ (\texttt{Dynamics.Kernel.Dual}). Hence for every $t$ the
+probability that the COBRA kernel from $C$ has not visited $v$ by time $t$ is
+$\Pr(C\cap A_t=\emptyset\mid A_0=\{v\})$, which is Theorem~\ref{thm:duality} again.
+\end{theorem}
+\begin{proof}\leanok
+For every round and every $A\ni v$, the stopped COBRA step from $C$ avoids $A$ iff $C$ avoids the
+BIPS step from $A$: if $v\in C$ both sides fail, and otherwise both say that no vertex of $C$
+samples a vertex of $A$. Duality at every time follows from the one-step duality by the Markov
+property (the shared lemma on duality), as in the paper's proof by one-step conditioning.
+\end{proof}
+
+\section{COBRA cover time on expanders}\label{sec:crr-cover}
+Here $G$ is $r$-regular with $r>0$ on $n$ vertices, $P=A(G)/r$, $\lambda=\max(\lambda_2,|\lambda_n|)$,
+$k\ge2$, and $d_A(x)=|N(x)\cap A|$. Expectations of unbounded times $\tau$ are written as tail
+sums: every partial sum $\sum_{s<H}\Pr(\tau>s)$ is bounded uniformly in $H$.
+
+\begin{definition}[Second eigenvalue]\label{def:lambda}
+\lean{Dynamics.transitionMatrix,Dynamics.walkEigenvalues,Dynamics.lambdaG}\leanok
+$\lambda=\max(\lambda_2,|\lambda_n|)$ for the sorted eigenvalues of $P$ ($0$ if $n<2$).
+\end{definition}
+
+\begin{lemma}[Spectral core of Lemma~1]\label{lem:crr-spectral}
+\lean{Epidemics.sum_sq_neighbor_le}\leanok\uses{def:lambda}
+For every set $A$: $\sum_x (d_A(x)/r)^2\le\lambda^2|A|+(1-\lambda^2)|A|^2/n$.
+\end{lemma}
+\begin{proof}\leanok
+$\sum_x(d_A(x)/r)^2=\|P1_A\|^2$; expand $1_A$ in an orthonormal eigenbasis of $P$: the top
+eigenvector is constant with coefficient $|A|/\sqrt n$, and every other eigenvalue has square
+at most $\lambda^2$. If $\lambda\ge1$, use $d_A(x)\le r$ and $\sum_x d_A(x)=r|A|$.
+\end{proof}
+
+\begin{lemma}[Lemma~1, MGF and Chernoff bound]\label{lem:crr-growth}
+\lean{Epidemics.bips_expected_growth,Epidemics.bips_mgf_le,Epidemics.bips_chernoff_lower}\leanok\uses{lem:crr-spectral,def:cobra}
+One BIPS round from $A$ gives $\E|A'|\ge|A|(1+(1-\lambda^2)(1-|A|/n))$,
+$\E e^{-\varphi|A'|}\le\exp(-(1-e^{-\varphi})\E|A'|)$ for every real $\varphi$, and
+$\Pr(|A'|\le(1-\delta)\mu)\le e^{-\delta^2\mu/2}$ for $\mu\le\E|A'|$, $0<\delta<1$.
+\end{lemma}
+\begin{proof}\leanok
+Vertices are infected independently; $u\ne v$ with probability $1-(1-d_A(u)/r)^k\ge
+2d_A(u)/r-(d_A(u)/r)^2$. Sum and apply Lemma~\ref{lem:crr-spectral}. The MGF factors over the
+vertices and $1-x\le e^{-x}$; the Chernoff bound is Markov's inequality with
+$\varphi=-\log(1-\delta)$.
+\end{proof}
+
+\begin{theorem}[Lemmas~2 to~4, for an abstract growth process]\label{thm:crr-phases}
+\lean{Epidemics.GrowthProcess,Epidemics.round_small_phase,Epidemics.round_large_phase,Epidemics.round_end_phase,Epidemics.bips_small_phase,Epidemics.bips_large_phase,Epidemics.bips_end_phase}\leanok\uses{lem:crr-growth}
+Let a round-driven set process have a persistent source, the MGF bound of
+Lemma~\ref{lem:crr-growth}, growth $\E|A'|\ge|A|(1+c(1-|A|/n))$ with $0<c\le1$, be monotone, and
+have $V$ absorbing. From $\{v\}$ the size exceeds $m\le n/2$ within $13m/c+24C\log n/c^2$ rounds
+except with probability $n^{-C}$; from $|A_0|\ge4000\log n/c^2$ it reaches $9n/10$ within
+$T\ge24\log n/c$ rounds except with probability $T n^{-5}$; from $|A_0|\ge9n/10$ (if
+$4000\log n/c^2\le 9n/10$) it covers $V$ after $T\ge8\log n/c$ rounds except with probability
+$n^{-5}$. BIPS satisfies the hypotheses with $c=1-\lambda$.
+\end{theorem}
+\begin{proof}\leanok
+Lemma~2: the exponential supermartingale $e^{-\varphi|A_t|}$ on the event of staying small,
+$\varphi=\log(1+c/2)$. Lemma~3: a round with $|A'|<|A|(1+c/23)$ has probability $\le n^{-5}$;
+union bound over rounds with moving targets. Lemma~4: staying above $9n/10$ and the recursion
+$\E B_{t+1}\le\theta\E B_t+tn^{-7}$ for the number $B_t$ of healthy vertices. The constants
+of Lemma~3 ($24\log n/(1-\lambda)$ rounds, counting $\log_2 n$ doublings) and the bookkeeping
+of Lemma~4 differ slightly from the paper's, without changing its statements.
+\end{proof}
+
+\begin{theorem}[Theorem~2]\label{thm:crr-bips}
+\lean{Epidemics.round_first_hit,Epidemics.GrowthProcess.fail_le,Epidemics.GrowthProcess.tail_sum_le_log,Epidemics.bips_growthProcess,Epidemics.bips_infection_time,Epidemics.bips_infection_time_expectation}\leanok\uses{thm:crr-phases}
+If $1-\lambda\ge128\sqrt{\log n/n}$, BIPS from $\{v\}$ has $A_T\ne V$ with probability at most
+$3/n^3$ for $T\ge60000\log n/(1-\lambda)^3$, and $\sum_{s<H}\Pr(A_s\ne V)\le
+130000\log n/(1-\lambda)^3$.
+\end{theorem}
+\begin{proof}\leanok
+Chain the three phases at their first hitting times with $m=\ceil{4000\log n/(1-\lambda)^2}$ and
+$C=3$. (The paper's proof writes $m=4000\log n/(1-\lambda^2)$; the value
+$4000\log n/(1-\lambda)^2$ is the one that Lemma~3 requires, and gives the $(1-\lambda)^{-3}$
+of the theorem.) For the expectation, restart from the current
+set: monotonicity and the persistent source give $\Pr(A_{s+T_0}\ne V)\le\Pr(A_s\ne V)/2$.
+\end{proof}
+
+\begin{theorem}[Theorem~1]\label{thm:crr-cobra}
+\lean{Epidemics.cover_fail_le_log,Epidemics.cover_tail_sum_le_log,Epidemics.cobra_cover_time,Epidemics.cobra_cover_time_expectation}\leanok\uses{thm:crr-bips,thm:duality}
+If $1-\lambda\ge128\sqrt{\log n/n}$, COBRA from $\{u\}$ has $\bigcup_{t=1}^T C_t\ne V$ with
+probability at most $3/n^2$ for $T\ge60002\log n/(1-\lambda)^3$, and every partial tail sum of
+the cover time is at most $130000\log n/(1-\lambda)^3$.
+\end{theorem}
+\begin{proof}\leanok
+Union bound over the missed vertex $w$. Splitting off the first round, missing $w$ at the times
+$1,\dots,T$ is not hitting $w$ within $T-1$ rounds from $C_1\ne\emptyset$, which by
+Theorem~\ref{thm:duality} has probability $\Pr(C_1\cap A_{T-1}=\emptyset)\le\Pr(A_{T-1}\ne V)$.
+For the expectation, restart COBRA from the nonempty set $C_s$ (equation~(1)).
+\end{proof}
+
+\begin{definition}[Branching factor $1+p/q$]\label{def:coin}
+\lean{Epidemics.CoinChoices,Epidemics.coinTargets,Epidemics.cobraCoinStep,Epidemics.cobraCoinRun,Epidemics.bipsCoinStep,Epidemics.bipsCoinRun}\leanok\uses{def:choices}
+A round gives every vertex two neighbour samples and a uniform coin in $\{0,\dots,q-1\}$; a vertex
+uses its second sample iff its coin is $<p$. COBRA pushes to the used samples, BIPS contacts them.
+\end{definition}
+
+\begin{theorem}[Theorem~4, Corollary~1 and Theorem~3]\label{thm:crr-coin}
+\lean{Epidemics.tgt_duality,Epidemics.cobraCoin_bips_duality,Epidemics.coin_hit_prob,Epidemics.bipsCoin_expected_growth,Epidemics.bipsCoin_growthProcess,Epidemics.bipsCoin_infection_time,Epidemics.cobra_cover_time_branching,Epidemics.cobra_cover_time_branching_expectation}\leanok\uses{def:coin,thm:crr-bips,thm:crr-cobra}
+The duality holds for the coin processes; with $\rho=p/q$,
+$\E|A'|\ge|A|(1+\rho(1-\lambda^2)(1-|A|/n))$; and for constants $\lambda_0<1$, $\rho_0>0$ there
+are $C,N$ such that for $n\ge N$, $\lambda\le\lambda_0$ and $\rho\in[\rho_0,1]$ the COBRA cover time
+with branching factor $1+\rho$ is at most $C\log n$ with probability $1-C/n^2$ and in expectation.
+\end{theorem}
+\begin{proof}\leanok
+Both coin processes are target-set processes, whose duality is proved as Theorem~4. A vertex
+$u\ne v$ is infected with probability $(1+\rho)P_u-\rho P_u^2$, $P_u=d_A(u)/r$; sum and apply
+Lemma~\ref{lem:crr-spectral}. Then Theorems~\ref{thm:crr-phases} to~\ref{thm:crr-cobra} apply
+with $c=\min(1,\rho_0(1-\max(\lambda_0,0)))$, and $128\sqrt{\log n/n}\le c$ for $n$ large.
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{FG85} A.~Frieze, G.~Grimmett.
+\emph{The shortest-path problem for graphs with random arc-lengths}.
+Discrete Applied Mathematics 10 (1985) 57--77.
+\bibitem{Pittel87} B.~Pittel.
+\emph{On spreading a rumor}. SIAM J.\ Appl.\ Math.\ 47 (1987) 213--223.
+\bibitem{KSSV00} R.~Karp, C.~Schindelhauer, S.~Shenker, B.~V\"ocking.
+\emph{Randomized rumor spreading}. FOCS 2000.
+\end{thebibliography}

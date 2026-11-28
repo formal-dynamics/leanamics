@@ -1,0 +1,1995 @@
+% Blueprint for the package `plurality`, with its two libraries:
+% * `Plurality` (namespace `Plurality`, files Plurality/*.lean):
+%   L. Becchetti, A. Clementi, E. Natale, F. Pasquale, R. Silvestri, L. Trevisan,
+%   "Simple Dynamics for Plurality Consensus", SPAA 2014 (arXiv:1310.2858).
+%   Numbering follows the SPAA 2014 proceedings version.
+% * `ThreeMajority` (namespace `ThreeMajority`, files ThreeMajority/*.lean): the two-opinion
+%   process from a 3/5 majority (mirrors latex/three_majority.tex in spirit), and, with any number
+%   of colours, BCEKMN17 (PODC 2017) and BCNPT16 (SODA 2016).
+% Every statement carries \lean{...} / \leanok / \uses{...} tags matched to the Lean
+% declarations. Statements without \leanok are not formalized yet. Where the Lean proof departs
+% from the paper, this file follows the Lean proof; the departures are listed in
+% FORMALIZATION_DIFFERENCES.md.
+
+\begin{abstract}
+\noindent
+$n$ anonymous nodes each support one of $k$ colors. In every round each node
+samples three nodes uniformly at random (with repetition, possibly itself)
+and adopts the majority color among them, or the first one if all three
+differ. If some color $m$ leads every other color by a sufficiently large
+\emph{bias} $s$, the process reaches consensus on $m$. The paper proves that
+this takes $O(\lambda\log n)$ rounds w.h.p.\ whenever $c_m \ge n/\lambda$
+and $s \ge c\sqrt{\lambda n\log n}$ (Theorem~\ref{thm:3_8}), that
+$\Omega(k\log n)$ rounds are needed from balanced configurations, that
+3-majority is essentially the only 3-input rule that solves plurality
+consensus, and that sampling $h > 3$ nodes speeds the process up by at most
+a factor $O(h^2)$.
+
+The upper bound (Section~\ref{sec:upper}), including the headline bound
+$O(\min\{k,(n/\log n)^{1/3}\}\log n)$ of Corollary~\ref{cor:3_10}, is fully
+formalized, with no
+\texttt{sorry}, on the finite probability layer of the shared
+\texttt{dynamics} package: all randomness is uniform over finite types,
+multi-round probabilities are iterates of a finite Markov kernel, and the
+concentration inequalities (Chernoff, Hoeffding, Bernstein) are proved from
+scratch. The lower bounds of Section~\ref{sec:lower} are formalized as well,
+with two exceptions where the paper's argument does not go through: the
+$\Omega(k\log n)$ bound is proved for $k \le n^{1/4-\delta}$ rather than up to
+$(n/\log n)^{1/4}$, and part~(a) of Theorem~4.8 (Theorem~\ref{thm:4_8_a}) leaves open rules
+with $\Delta_r, \Delta_b \le 1$. Observation~3.9 (an adversary) is not
+formalized. Beyond the paper, Section~\ref{sec:any_start} proves that with two opinions
+3-majority reaches consensus from any configuration, including a perfectly balanced one, within
+$O(\log n)$ rounds w.h.p., and Section~\ref{sec:mean_field} identifies binary 3-majority with
+conformist transmission on counts.
+
+The package also contains the library \texttt{ThreeMajority}. Sections~\ref{sec:binary-model}
+to~\ref{sec:proof-main} give a complete, elementary proof that with two opinions 3-majority
+reaches consensus within $O(\log n)$ rounds with probability $1-O(1/n)$ from a $3/5$ majority;
+Theorem~\ref{thm:binary} transfers it to colorings with $k = 2$.
+Section~\ref{sec:bcekmn-any-start} formalizes, for any number of colours, the comparison of
+3-Majority with the Voter model of Berenbrink et al.\ (PODC 2017) and their bound
+$O(n^{3/4}\log^{7/8}n)$ on the consensus time from any configuration. Its second phase is
+Theorem~3.1 of Becchetti et al.\ (SODA 2016), from $k\le n^{1/3-\varepsilon}$ colours, which
+Section~\ref{sec:bcnpt16-many-opinions} formalizes; together they give the bound without
+hypothesis.
+\end{abstract}
+
+\section{The model}\label{sec:model}
+
+\begin{definition}[Colorings and color counts]\label{def:config}
+  \lean{Plurality.Config, Plurality.count, Plurality.sum_count, Plurality.count_eq_colourCount}
+  \leanok
+  A \emph{coloring} is a map $x \colon [n] \to [k]$. The number of nodes of
+  color $j$ is $c_j = |\{v : x(v) = j\}|$, and $\sum_j c_j = n$. The vector
+  $c = (c_1,\dots,c_k)$ is the paper's $k$-color distribution ($k$-cd), the configuration
+  vector of Definition~\ref{def:as-model} at colors $[k]$.
+\end{definition}
+
+\begin{definition}[3-input rules and the 3-majority rule]\label{def:rule}
+  \lean{Plurality.maj3, Plurality.maj3_mem}
+  \leanok
+  A \emph{3-input rule} is a map $f \colon [k]^3 \to [k]$ with
+  $f(a,b,c) \in \{a,b,c\}$. The \emph{3-majority rule} is
+  $\mathrm{maj}_3(a,b,c) = b$ if $b = c$ and $a$ otherwise; it returns the
+  majority color, and the first color if all three differ.
+\end{definition}
+
+\begin{definition}[One round and the process]\label{def:step}
+  \lean{Plurality.stepWith, Plurality.step, Plurality.runWith, Plurality.run, Plurality.step_eq_stepCol, Plurality.run_eq_runCol}
+  \leanok
+  \uses{def:config, def:rule, def:as-model}
+  A round is a map $r \colon [n] \to [n]^3$ (the three samples of every node),
+  drawn uniformly. The next coloring under rule $f$ is
+  $v \mapsto f(x(r_v^1), x(r_v^2), x(r_v^3))$. The process after $T$ rounds
+  folds this step over $T$ independent uniform rounds. Under 3-majority, a round is the round
+  of 3-Majority with colours of any type (Definition~\ref{def:as-model}) at colors $[k]$, by
+  definition.
+\end{definition}
+
+\begin{definition}[Consensus]\label{def:mono}
+  \lean{Plurality.Mono, Plurality.mono_iff_count, Plurality.stepWith_mono, Plurality.run_mono}
+  \leanok
+  \uses{def:step}
+  $x$ is in \emph{consensus on $m$} if every node has color $m$, i.e.\
+  $c_m = n$. For every 3-input rule, consensus is absorbing.
+\end{definition}
+
+\begin{definition}[The Markov kernel]\label{def:kernel}
+  \lean{Plurality.kernel, Plurality.kernel_event, Dynamics.Kernel.ofStep, Dynamics.Kernel.iterate_ofStep}
+  \leanok
+  \uses{def:step}
+  The process with rule $f$ is the finite Markov kernel on colorings whose
+  row at $x$ is the law of one round of $f$ from $x$. Its $T$-step event
+  probabilities are the expectations over $T$ independent uniform rounds.
+\end{definition}
+
+\section{The next expected coloring}\label{sec:expected}
+
+\begin{lemma}[Adoption probability]\label{lem:adopt}
+  \lean{Plurality.count_stepWith_eq_sum, Plurality.avg_adopt, Plurality.sum_triple_maj3, Plurality.avg_adopt_maj3, Plurality.adopt_maj3_eq_adoptInd}
+  \leanok
+  \uses{def:step}
+  The new count of color $j$ is a sum of $n$ independent indicators, one per
+  node. Under 3-majority, a node adopts $j$ with probability
+  $x_j^2 + x_j(1 - \sum_h x_h^2)$, where $x_h = c_h/n$.
+\end{lemma}
+
+\begin{proof}
+  The three samples are independent with law $(x_h)_h$. Summing the
+  indicator of $\mathrm{maj}_3(a,b,c) = j$ first over $c$, then $b$, then $a$
+  gives the polynomial.
+\end{proof}
+
+\begin{lemma}[Lemma 2.1, next expected coloring]\label{lem:2_1}
+  \lean{Plurality.expected_count}
+  \leanok
+  \uses{lem:adopt}
+  For every coloring and every color $j$,
+  \[
+    \mu_j(c) = \E[C_{j,t+1} \mid C_t = c]
+      = c_j\Bigl(1 + \frac{1}{n^2}\Bigl(n c_j - \sum_h c_h^2\Bigr)\Bigr).
+  \]
+\end{lemma}
+
+\begin{proof}
+  Multiply the adoption probability of Lemma~\ref{lem:adopt} by $n$.
+\end{proof}
+
+\section{The upper bound}\label{sec:upper}
+
+This section formalizes Theorem~3.8 of Becchetti, Clementi, Natale, Pasquale, Silvestri and
+Trevisan, \emph{Simple Dynamics for Plurality Consensus} (SPAA 2014), and its Corollaries 3.10
+to~3.12. The formalization follows the SPAA proof of Theorem~3.8, with saturation phases defined
+by the number of dissenters alone and a union bound over the competing colors; this changes the
+failure probability from $O(\lambda\log n/n^2)$ to $O(\lambda\log n/n)$, still a
+high-probability bound
+(\href{../../FORMALIZATION_DIFFERENCES.md#1-theorem-38-how-the-lean-proof-differs-from-spaa}{details}).
+
+\subsection{Plurality, bias, \texorpdfstring{$\alpha$}{alpha} and \texorpdfstring{$\gamma$}{gamma}}
+
+\begin{definition}[Section 3 quantities]\label{def:quantities}
+  \lean{Plurality.maxc, Plurality.argmaxSet, Plurality.secondc, Plurality.bias, Plurality.alpha, Plurality.gamma, Plurality.mu}
+  \leanok
+  For a $k$-cd $c$ with $\sum_h c_h = n$: $m(c) = \max_h c_h$,
+  $M(c) = \{j : c_j = m(c)\}$, the \emph{bias}
+  $s(c) = m(c) - \max_{h \notin M(c)} c_h$ if $|M(c)| = 1$ and $0$ otherwise,
+  $\alpha(c) = (n - m(c))\,s(c)/n^2$ and
+  $\gamma(c) = (n\,m(c) - \sum_h c_h^2)/n^2 - \alpha(c)$.
+\end{definition}
+
+\begin{lemma}[Every other color trails by the bias]\label{lem:bias_gap}
+  \lean{Plurality.add_bias_le, Plurality.exists_add_bias_eq, Plurality.gamma_mul_sq}
+  \leanok
+  \uses{def:quantities}
+  If $c_m = m(c)$ then $c_h + s(c) \le m(c)$ for every $h \ne m$, with
+  equality for some $h$ when $k \ge 2$. Moreover
+  $\gamma(c)\,n^2 = \sum_{h \ne m} c_h\,(m(c) - s(c) - c_h)$.
+\end{lemma}
+
+\begin{lemma}[Lemma 3.1]\label{lem:3_1}
+  \lean{Plurality.lemma_3_1_a, Plurality.lemma_3_1_b, Plurality.lemma_3_1_c}
+  \leanok
+  \uses{lem:bias_gap}
+  For every $k$-cd $c$:
+  (a) $0 \le s(c) \le m(c) - (n - m(c))/(k-1)$;
+  (b) $0 \le \alpha(c) \le \min\{s(c)/n,\ 1/4\}$;
+  (c) $0 \le \gamma(c) \le 1/8$.
+\end{lemma}
+
+\begin{proof}
+  (a) The $k-1$ other colors each have at most $m(c) - s(c)$ nodes.
+  (b) $(n - m)m \le n^2/4$ and $s \le m$.
+  (c) Use the identity of Lemma~\ref{lem:bias_gap}: every summand is
+  nonnegative, the color attaining the bias contributes $0$, and the rest is
+  at most $d(n - m - d) \le n^2/8$ with $d = m(c) - s(c)$.
+\end{proof}
+
+\begin{lemma}[Lemma 3.2]\label{lem:3_2}
+  \lean{Plurality.lemma_3_2_a, Plurality.lemma_3_2_b, Plurality.lemma_3_2_c}
+  \leanok
+  \uses{def:quantities, lem:bias_gap}
+  Let $m \in M(c)$ and let $\ell \ne m$ have the most nodes among the other
+  colors. Then (a) $\mu_m(c) = c_m(1 + \gamma + \alpha)$;
+  (b) $\mu_j(c) = c_j(1 + \gamma + \alpha - (m(c) - c_j)/n)$ for every $j$;
+  (c) $\mu_\ell(c) = c_\ell(1 + \gamma + \alpha - s(c)/n)$.
+\end{lemma}
+
+\subsection{Concentration}
+
+\begin{lemma}[Concentration for sums of independent coordinates]\label{lem:tails}
+  \lean{Dynamics.avg_bernstein, Dynamics.avg_hoeffding, Dynamics.avg_chernoff_lower_mul,
+    Dynamics.avg_markov_one, Dynamics.avg_chernoff_upper_log}
+  \leanok
+  For $X = \sum_i Y_i(\omega_i)$ with independent uniform coordinates:
+  Bernstein's inequality
+  $\Pr(X \ge \E X + \lambda) \le \exp(-\lambda^2/(2\sigma^2(1 + b\lambda/(3\sigma^2))))$
+  when $Y_i - \E Y_i \le b$ and $\sum_i \mathrm{Var}\,Y_i \le \sigma^2$;
+  Hoeffding's inequality for $\{0,1\}$ coordinates; the multiplicative
+  Chernoff lower tail $\Pr(X \le (1-\delta)\mu) \le \exp(-\delta^2\mu/2)$;
+  Markov's inequality $\Pr(X \ge 1) \le \E X$ for nonnegative coordinates;
+  and the closed-form Chernoff upper tail
+  $\Pr(X \ge k) \le \exp(k - \mu - k\log(k/\mu))$ for $\E X \le \mu \le k$.
+  All are proved once in the shared \texttt{dynamics} library
+  (\texttt{Dynamics/Concentration.lean}, \texttt{Dynamics/Chernoff.lean},
+  \texttt{Dynamics/Tail.lean}).
+\end{lemma}
+
+\subsection{Growth of the bias}
+
+\begin{lemma}[Lemma 3.3, increasing rate of the bias]\label{lem:3_3}
+  \lean{Plurality.lemma_3_3}
+  \leanok
+  \uses{lem:2_1, lem:3_1, lem:3_2, lem:tails}
+  If $M(c) = \{m\}$ then for every $j \ne m$,
+  \[
+    \Pr\Bigl(C_{m,t+1} - C_{j,t+1} \le s(c)\Bigl(1 + \gamma(c)
+      + \frac{c_m\alpha(c)}{2s(c)}\Bigr) \Bigm| C_t = c\Bigr)
+      \le \exp\Bigl(-\frac{c_m\alpha(c)^2}{25}\Bigr).
+  \]
+\end{lemma}
+
+\begin{proof}
+  By Lemmas~\ref{lem:3_1} and~\ref{lem:3_2},
+  $\E[C_{m,t+1} - C_{j,t+1}] \ge s(1+\gamma) + c_m\alpha$. The difference is
+  a sum of per-node variables in $\{-1,0,1\}$ with variance at most $3c_m$;
+  apply Bernstein's inequality with $b = 2$ and $\lambda = c_m\alpha/2$.
+\end{proof}
+
+\begin{lemma}[Lemma 3.4]\label{lem:3_4}
+  \lean{Plurality.lemma_3_4}
+  \leanok
+  \uses{lem:3_1, lem:3_2, lem:tails}
+  If $M(c) = \{m\}$ then
+  $\Pr(C_{m,t+1} \le c_m(1 + \gamma + \alpha/2) \mid C_t = c)
+  \le \exp(-c_m\alpha^2/11)$.
+\end{lemma}
+
+\begin{proof}
+  The multiplicative Chernoff lower tail with
+  $\delta = \alpha/(2(1 + \gamma + \alpha))$.
+\end{proof}
+
+\begin{lemma}[Lemma 3.5, large plurality and large bias]\label{lem:3_5}
+  \lean{Plurality.lemma_3_5}
+  \leanok
+  \uses{lem:3_3, lem:3_4}
+  If $M(c) = \{m\}$, $0 < \lambda \le 2/3$, $\lambda n \le c_m \le (2/3)n$
+  and $s(c) \ge 22\sqrt{(1/\lambda)\,n\log n}$, then for every $j \ne m$
+  \[
+    \Pr\bigl(C_{m,t+1} - C_{j,t+1} \le s(c)(1 + \lambda/6)\bigr) \le 1/n^2
+    \quad\text{and}\quad
+    \Pr\bigl(C_{m,t+1} \le c_m\bigr) \le 1/n^2.
+  \]
+\end{lemma}
+
+\begin{proof}
+  Under the hypotheses $c_m\alpha/(2s) \ge \lambda/6$ and
+  $c_m\alpha^2/25 \ge 2\log n$; conclude with Lemmas~\ref{lem:3_3}
+  and~\ref{lem:3_4}.
+\end{proof}
+
+\subsection{Saturation}
+
+\begin{lemma}[Lemma 3.6]\label{lem:3_6}
+  \lean{Plurality.lemma_3_6}
+  \leanok
+  \uses{lem:2_1, lem:3_1}
+  For every $m \in M(c)$, writing $\bar C_{m,t+1} = n - C_{m,t+1}$,
+  \[
+    (n - c_m)\Bigl(1 - \frac{c_m^2}{n^2}\Bigr)
+      \le \E[\bar C_{m,t+1} \mid C_t = c]
+      \le (n - c_m)\Bigl(1 - \frac{s(c)\,c_m}{n^2}\Bigr).
+  \]
+\end{lemma}
+
+\begin{lemma}[Lemma 3.7, very large plurality]\label{lem:3_7}
+  \lean{Plurality.lemma_3_7_i, Plurality.lemma_3_7_ii, Plurality.bias_ge_of_singleton}
+  \leanok
+  \uses{lem:3_6, lem:tails}
+  Let $\log n \ge 40$, $M(c) = \{m\}$.
+  (i) If $s(c) \ge n/3$ and $n - c_m \ge n^{1/4}\log n$ then
+  $\Pr(\bar C_{m,t+1} \ge \frac{17}{18}(n - c_m)) \le 1/n^2$.
+  (ii) If $n - c_m < n^{1/4}\log n$ then $\Pr(\bar C_{m,t+1} > 0) \le n^{-1/5}$
+  and $\Pr(\bar C_{m,t+1} \ge n^{1/4}\log n) \le 1/n^2$.
+\end{lemma}
+
+\begin{proof}
+  The paper states this lemma without proof. (i) By Lemma~\ref{lem:3_6} and
+  $s\,c_m \ge n^2/9$, $\E\bar C_{m,t+1} \le \frac89(n - c_m)$; apply the
+  closed-form Chernoff upper tail at ratio $17/16$. (ii) Here
+  $s(c) \ge n - 2(n - c_m)$, so $\E\bar C_{m,t+1} \le 3(n-c_m)^2/n
+  \le 3\log^2 n\, e^{-(\log n)/2}$; apply Markov's inequality for the first
+  bound and the Chernoff upper tail for the second.
+\end{proof}
+
+\subsection{Nested phases and the main theorem}
+
+\begin{lemma}[Lemma A.4, nested phases]\label{lem:A_4}
+  \lean{Dynamics.Kernel.nested_phases}
+  \leanok
+  Let $A_1 \supseteq \cdots \supseteq A_T$ be sets of states of a finite
+  Markov chain such that from every state of $A_i$ the chain stays in $A_i$
+  with probability $\ge 1-\varepsilon$ and, for $i < T$, moves into
+  $A_{i+1}$ with probability $\ge 1 - \nu$. Then from any state of $A_1$,
+  after $\ell T$ steps the chain is in $A_T$ with probability at least
+  $1 - T(\ell\varepsilon + \nu^\ell)$.
+\end{lemma}
+
+\begin{proof}
+  The paper states this lemma without proof. Phase by phase: within $\ell$ steps the chain
+  leaves $A_i$ with probability at most $\ell\varepsilon$, and fails to jump
+  into $A_{i+1}$ in each of the $\ell$ steps with probability at most
+  $\nu^\ell$. The hypothesis $\varepsilon \le \nu$ of the paper is not needed.
+\end{proof}
+
+\begin{definition}[The phases]\label{def:phases}
+  \lean{Plurality.growthSet, Plurality.satSet, Plurality.monoSet}
+  \leanok
+  \uses{def:quantities, def:mono}
+  Fix $m$, $\lambda$, $\Lambda$ and let $q = 1 + 1/(6\lambda)$,
+  $B = n^{1/4}\log n$.
+  \emph{Growth phase $i$}: $c_m > \frac23 n$, or $M(c) = \{m\}$,
+  $c_m \ge n/\lambda$ and $s(c) \ge \Lambda q^i$.
+  \emph{Saturation phase $j$}:
+  $n - c_m < \max\{\frac n3 (\frac{17}{18})^j,\ B\}$.
+  \emph{Consensus}: $c_m = n$.
+\end{definition}
+
+\begin{remark}
+  The paper's saturation phases also require $s(c) \ge n/3$, which
+  Lemma~\ref{lem:3_7} does not show to be preserved. Here the saturation
+  phases only bound $n - c_m < n/3$, which already implies $M(c) = \{m\}$
+  and $s(c) \ge n/3$ (Lemma~\ref{lem:dissent}).
+\end{remark}
+
+\begin{lemma}[A clear majority]\label{lem:dissent}
+  \lean{Plurality.of_dissent_lt, Plurality.argmaxSet_eq_of_lt, Plurality.le_bias_of_gap, Plurality.count_step_eq_zero}
+  \leanok
+  \uses{def:quantities}
+  If $n - c_m < n/3$ then $M(c) = \{m\}$ and $s(c) \ge n/3$. If $m$ leads
+  every other color by at least $g > 0$ and $c_m \ge g$, then $M(c) = \{m\}$
+  and $s(c) \ge g$. A color without nodes stays without nodes.
+\end{lemma}
+
+\begin{lemma}[One round of each phase]\label{lem:phase_steps}
+  \lean{Plurality.growth_step, Plurality.sat_step, Plurality.mono_step, Plurality.mono_stay, Plurality.growthSet_succ_sub, Plurality.satSet_succ_sub, Plurality.growthSet_sub_of_lt, Plurality.satSet_zero_sub}
+  \leanok
+  \uses{def:phases, def:kernel, lem:3_5, lem:3_7, lem:dissent}
+  Let $\log n \ge 40$, $k \ge 2$, $\lambda \ge 3$ and
+  $\Lambda \ge 22\sqrt{\lambda n \log n}$.
+  From growth phase $i$ the chain enters growth phase $i+1$ with probability
+  $\ge 1 - 1/n$. From saturation phase $j$ it enters saturation phase $j+1$
+  with probability $\ge 1 - 1/n^2$. From fewer than $B$ dissenting nodes it
+  reaches consensus with probability $\ge 1 - n^{-1/5}$, and consensus is
+  kept with probability $1$. The phase sets are nested, and growth phase $i$
+  lies in saturation phase $0$ once $\Lambda q^i > n$.
+\end{lemma}
+
+\begin{proof}
+  \emph{Growth, case $c_m > \frac23 n$}: saturation phase $0$ moves into
+  saturation phase $1$, which lies in $\{c_m > \frac23 n\}$.
+  \emph{Growth, otherwise}: apply Lemma~\ref{lem:3_5} with $1/\lambda$ to each
+  other color $j$ that currently has a node, and to the growth of $c_m$. There
+  are fewer than $n - c_m$ such colors, so a union bound gives failure
+  probability at most $n/n^2$. Colors without nodes stay empty, and the color
+  attaining the bias has a node (otherwise $c_m = n$), so after a successful
+  round $m$ leads every other color by $s(c)\,q$ and
+  Lemma~\ref{lem:dissent} applies.
+  \emph{Saturation}: Lemma~\ref{lem:3_7}(i) above $B$ dissenters and
+  Lemma~\ref{lem:3_7}(ii) below.
+\end{proof}
+
+\begin{lemma}[Number of phases]\label{lem:phases}
+  \lean{Plurality.growthPhases, Plurality.satPhases, Plurality.phases, Plurality.phases_le}
+  \leanok
+  \uses{def:phases}
+  With $T_1 = \lceil \log n/\log q\rceil$ growth phases,
+  $T_2 = \lceil \log n/\log(18/17)\rceil + 1$ saturation phases and one
+  consensus phase, $T = T_1 + T_2 + 1 \le 13\lambda\log n$ for $\lambda \ge 3$
+  and $\log n \ge 40$.
+\end{lemma}
+
+\begin{proof}
+  $\log(1+x) \ge x/(1+x)$ gives $\log q \ge 1/(6\lambda+1)$ and
+  $\log(18/17) \ge 1/18$.
+\end{proof}
+
+\begin{theorem}[Theorem 3.8, the general upper bound]\label{thm:3_8}
+  \lean{Plurality.theorem_3_8, Plurality.theorem_3_8_bigO}
+  \leanok
+  \uses{lem:A_4, lem:phase_steps, lem:phases}
+  Let $\log n \ge 40$, $k \ge 2$ and $\lambda \ge 3$. If $M(c) = \{m\}$,
+  $c_m \ge n/\lambda$ and $s(c) \ge 22\sqrt{\lambda n\log n}$, then after
+  $10T \le 130\lambda\log n$ rounds all nodes support $m$ with probability
+  at least $1 - 11T/n \ge 1 - 143\lambda\log n/n$.
+\end{theorem}
+
+\begin{proof}
+  Apply Lemma~\ref{lem:A_4} to the kernel of 3-majority with the $T_1$
+  growth phases, the $T_2$ saturation phases and consensus,
+  $\varepsilon = 1/n$, $\nu = n^{-1/5}$ and $\ell = 10$, so that
+  $\nu^\ell = n^{-2}$. The initial coloring is in growth phase $0$; growth
+  phase $T_1$ lies in saturation phase $0$ because $\Lambda q^{T_1} \ge 22n$;
+  saturation phase $T_2 - 1$ lies below $B$ dissenters because
+  $\frac n3(\frac{17}{18})^{T_2-1} \le \frac13$.
+\end{proof}
+
+\begin{remark}
+  The paper states the failure probability as $11T/n^2$; the extra factor
+  $n$ here comes from the union bound over competing colors in
+  Lemma~\ref{lem:phase_steps}. The paper's
+  hypothesis $\lambda < \sqrt n$ is not used; it only makes the hypothesis
+  on $s(c)$ satisfiable.
+\end{remark}
+
+\begin{corollary}[Corollary 3.10]\label{cor:3_10}
+  \lean{Plurality.corollary_3_10, Plurality.lamK, Plurality.le_mul_maxc}
+  \leanok
+  \uses{thm:3_8}
+  If $M(c) = \{m\}$ and
+  $s(c) \ge 22\sqrt{\min\{2k, (n/\log n)^{1/3}\}\,n\log n}$, then 3-majority
+  reaches consensus on $m$ in $O(\min\{2k, (n/\log n)^{1/3}\}\log n)$
+  rounds w.h.p. Precisely, for $\log n \ge 40$ and $k \ge 2$: at most
+  $130\lambda\log n$ rounds with probability at least
+  $1 - 143\lambda\log n/n$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Take $\lambda = \min\{2k, (n/\log n)^{1/3}\}$. If $\lambda = 2k$ then
+  $c_m \ge n/k$ by pigeonhole; otherwise $\lambda^3 = n/\log n$, so
+  $22\sqrt{\lambda n\log n} = 22n/\lambda$ and $c_m \ge s(c) \ge n/\lambda$.
+  Moreover $\lambda \ge 3$ because $k \ge 2$ and $n = e^{\log n} \ge 27\log n$.
+\end{proof}
+
+\begin{corollary}[Corollaries 3.11 and 3.12]\label{cor:3_11}
+  \lean{Plurality.corollary_3_11, Plurality.corollary_3_12}
+  \leanok
+  \uses{thm:3_8}
+  If $c_m \ge n/\log^\ell n$ and $s(c) \ge 22\sqrt{n\log^{\ell+1}n}$,
+  consensus takes $O(\log^{\ell+1} n)$ rounds w.h.p. If $c_m \ge n/\beta$
+  and $s(c) \ge 22\sqrt{\beta n\log n}$ for a constant $\beta \ge 3$, it
+  takes $O(\log n)$ rounds w.h.p.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Take $\lambda = \log^\ell n$ (with $\ell \ge 1$, so that $\lambda \ge 3$)
+  and $\lambda = \beta$ in Theorem~\ref{thm:3_8}.
+\end{proof}
+
+\subsection{Two colors}
+
+\begin{theorem}[Binary case]\label{thm:binary}
+  \lean{Plurality.colorSet_step, Plurality.colorSet_run, Plurality.mono_one_iff_colorSet, ThreeMajority.majority3_consensus_whp}
+  \leanok
+  \uses{def:step, def:binary-step, thm:main, lem:as-bool}
+  With $k = 2$ the set of nodes of color $1$ evolves exactly as the binary
+  3-majority process of Section~\ref{sec:binary-model} (Lemma~\ref{lem:as-bool}, with the colors
+  renamed). Hence, if
+  $c_1 \ge \frac35 n$ and $\log n \ge 30$, all nodes support color $1$ after
+  $O(\log n)$ rounds with probability at least $1 - 500/n$.
+\end{theorem}
+
+\begin{corollary}[Two opinions from a vanishing bias]\label{cor:binary_vanishing}
+  \lean{Plurality.ofSet, Plurality.colorSet_ofSet, Plurality.count_ofSet_one, Plurality.count_ofSet_zero, Plurality.majority3_vanishing_bias}
+  \leanok
+  \uses{thm:3_8, thm:binary}
+  In the binary 3-majority process, if the initial majority leads by at least
+  $22\sqrt{3n\log n}$ nodes (a fraction $\frac12 + O(\sqrt{\log n/n})$) and $\log n \ge 40$,
+  all nodes adopt it within at most $390\log n$ rounds with probability at least
+  $1 - 429\log n/n$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  Theorem~\ref{thm:3_8} with $k = 2$ and $\lambda = 3$: the majority color is the unique
+  plurality, holds more than $n/2 \ge n/3$ nodes, and its bias is the gap; the conclusion
+  transfers to the binary process through Theorem~\ref{thm:binary}.
+\end{proof}
+
+\subsection{Two colors from any configuration}\label{sec:any_start}
+
+This part goes beyond the paper: it follows the symmetry-breaking argument for the binary
+median dynamics of Doerr, Goldberg, Minder, Sauerwald and Scheideler (SPAA 2011), as described in
+Becchetti, Clementi, Natale, \emph{Consensus dynamics: an overview} (SIGACT News 2020, \S4,
+Case~3), here for binary 3-majority. Let $I$ be the set of nodes with opinion $1$ and
+$s = |I| - (n - |I|)$ the gap. After one round, $s' = 2\sum_v Y_v - n$ for independent
+$\{0,1\}$-valued $Y_v$ with mean $p = 3x^2 - 2x^3$, $x = |I|/n$, so
+$\mathbb{E}s' = s\,(3/2 - s^2/(2n^2))$.
+
+\begin{lemma}[Jump near balance]\label{lem:jump_near_balance}
+  \lean{Plurality.gap, Plurality.binKernel, Dynamics.avg_pz_zero_one, Plurality.jump_near_balance}
+  \leanok
+  \uses{thm:binary}
+  If $n \ge 5$ and $|s| \le 4\sqrt n/25$, then $|s'| \ge \sqrt n/5$ with probability at
+  least $9/64$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The centered sum $S = \sum_v (Y_v - p)$ has variance $\sigma^2 = np(1-p) \ge n/5$ and fourth
+  moment at most $\sigma^2 + 3\sigma^4$, so by Paley--Zygmund $4S^2 \ge \sigma^2$ with
+  probability at least $9/64$. Then $|s'| = |2S + \mathbb{E}s'| \ge \sqrt{n/5} - \frac32|s|
+  \ge \sqrt n/5$.
+\end{proof}
+
+\begin{lemma}[Growth away from balance]\label{lem:growth_far}
+  \lean{Plurality.mean_ge, Plurality.growth_far}
+  \leanok
+  \uses{thm:binary}
+  If $0 \le s \le n/2$ and $\lambda \ge 0$, then $s' > \frac{11}{8}s - 2\lambda$ with
+  probability at least $1 - e^{-2\lambda^2/n}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  $\mathbb{E}s' \ge \frac{11}{8}s$ for $0 \le s \le n/2$, and Hoeffding's inequality bounds the
+  lower tail of $\sum_v Y_v$.
+\end{proof}
+
+\begin{theorem}[Symmetry breaking]\label{thm:symmetry_breaking}
+  \lean{Plurality.gapUnits, Plurality.units_near, Plurality.units_far, Plurality.units_grow, Dynamics.Kernel.hitProb_mono, Plurality.majority3_symmetry_breaking}
+  \leanok
+  \uses{lem:jump_near_balance, lem:growth_far}
+  There is $C > 0$ such that, for $\log n \ge 40$, from any configuration the gap reaches
+  $22\sqrt{3n\log n}$ in absolute value within any $t \ge C\log n$ rounds with probability at
+  least $1 - 1/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply the hitting-time bound of Doerr et al.\ (their Claim~2.9,
+  \texttt{Dynamics.Kernel.drift\_hitting\_log}) to $X = \lfloor |s|/(\sqrt n/100)\rfloor$ with
+  $q = n$, $c_1 = 5/4$, $c_2 = 1/320000$, $c_3 = 9/64$, $c_4 = 1000$, $c_6 = 1$; by the
+  symmetry between the opinions assume $s \ge 0$. If $X = 0$, Lemma~\ref{lem:jump_near_balance}
+  gives $X' \ge 20 \ge 1$ with probability $9/64$. If $1 \le X < 16$, the same lemma gives
+  $X' \ge 20 \ge \frac54 X$ with probability $9/64 \ge 1 - e^{-X/320000}$. If
+  $16 \le X < 1000\log n$, then $s \le n/2$, and Lemma~\ref{lem:growth_far} with
+  $\lambda = X\sqrt n/3200$ gives $s' > \frac{21}{16}X\sqrt n/100$, hence $X' \ge \frac54 X$,
+  except with probability $e^{-X^2/5120000} \le e^{-X/320000}$. Reaching $X \ge 1000\log n$
+  means $|s| \ge 10\sqrt n\log n \ge 22\sqrt{3n\log n}$.
+\end{proof}
+
+\begin{lemma}[Hit, then absorb]\label{lem:hit_absorb}
+  \lean{Dynamics.Kernel.hitProb_le_one, Dynamics.Kernel.hitProb_nonneg, Dynamics.Kernel.hitProb_sub_le_event, Dynamics.Kernel.event_amplify}
+  \leanok
+  Let $P$ be an absorbing event of a finite Markov chain. If from every state of $B$ the chain is
+  in $P$ after $T$ steps with probability at least $1 - \varepsilon$, then from any state it is in
+  $P$ at time $t + T$ with probability at least $\Pr(T_B \le t) - \varepsilon$. If moreover from
+  every state the chain is in $P$ after $T_1$ steps with probability at least $1 - \varepsilon$,
+  and from $a$ after $T_0$ steps with probability at least $1 - \delta$, then from $a$ it is in
+  $P$ after $T_0 + T_1$ steps with probability at least $1 - \delta\varepsilon$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The first claim by induction on $t$, through the recursion of $\Pr(T_B \le t)$ and the
+  monotonicity in time of an absorbing event; the second by the Markov property at time $T_0$.
+\end{proof}
+
+\begin{theorem}[Two opinions from any configuration]\label{thm:any_start}
+  \lean{Plurality.step_compl, Plurality.consensus_absorbing, Plurality.event_consensus_of_gap, Plurality.majority3_any_start, Plurality.majority3_any_start_whp}
+  \leanok
+  \uses{thm:symmetry_breaking, cor:binary_vanishing, lem:hit_absorb}
+  There is $C > 0$ such that, for $\log n \ge 40$, from any configuration (in particular from a
+  perfectly balanced one) all nodes hold the same opinion after any $T \ge C\log n$ rounds with
+  probability at least $1 - C\log n/n$; and, for $\log n \ge C$, with probability at least
+  $1 - 1/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Theorem~\ref{thm:symmetry_breaking}, then Corollary~\ref{cor:binary_vanishing} applied to the
+  set of nodes of opinion $1$ or to its complement, composed by Lemma~\ref{lem:hit_absorb};
+  consensus on either opinion is absorbing, so further rounds keep it. For the second bound, two
+  consecutive blocks each fail with probability at most $\varepsilon = C_0\log n/n$, and
+  $\varepsilon^2 \le 1/n$.
+\end{proof}
+
+\subsection{Two colors: mean field and conformist transmission}\label{sec:mean_field}
+
+This part goes beyond the paper; it relates binary 3-majority to models of other fields (row
+\texttt{three-majority} of the cross-field dictionary). The relations ``same chain on counts''
+(a lumping) and ``same mean-field map'' are defined in the shared \texttt{dynamics} package,
+together with the majority map $m(x) = 3x^2 - 2x^3$, conformist transmission and Galam's map.
+
+\begin{theorem}[The mean-field map of binary 3-majority]\label{thm:binary_mean_field}
+  \lean{Plurality.binKernel_meanField}
+  \leanok
+  \uses{thm:binary, lem:drift}
+  One round maps the fraction $x = |I|/n$ of nodes with opinion $1$ to $m(x) = 3x^2 - 2x^3$ in
+  expectation; $m$ is also conformist transmission with $D = 1$ and Galam's map with groups of
+  three.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The exact one-round expectation of Lemma~\ref{lem:drift}, divided by $n$.
+\end{proof}
+
+\begin{definition}[Conformist transmission on counts]\label{def:conformist}
+  \lean{Plurality.count_div_nonneg, Plurality.count_div_le_one, Plurality.conformistCountKernel, Plurality.cardFin}
+  \leanok
+  In a population of $n$ with non-overlapping generations, every new individual samples three
+  models with replacement from the whole previous generation and acquires a variant held by $j$ of
+  them with probability $0$, $\frac13 - \frac D3$, $\frac23 + \frac D3$, $1$ for $j = 0,1,2,3$
+  (Boyd and Richerson). From $k$ carriers, the next generation has
+  $\mathrm{Bin}(n, p + Dp(1-p)(2p-1))$ carriers, $p = k/n$.
+\end{definition}
+
+\begin{theorem}[Binary 3-majority is conformist transmission with $D = 1$ on counts]\label{thm:conformist}
+  \lean{Plurality.conformistCountKernel_meanField, Plurality.uniform_tgt3_eq_independent, Plurality.binKernel_lumps}
+  \leanok
+  \uses{def:conformist, thm:binary_mean_field}
+  The mean-field map of conformist transmission is $p \mapsto p + Dp(1-p)(2p-1)$. Under binary
+  3-majority the number of nodes with opinion $1$ is conformist transmission with $D = 1$: from
+  $k$ such nodes, one round leads to $\mathrm{Bin}(n, m(k/n))$ of them.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The binomial law has mean $np$. A round draws the sample triples of the nodes independently and
+  uniformly, so the indicators that the nodes adopt opinion $1$ are independent Bernoulli coins
+  with the probability $m(k/n)$ that the majority of a uniform triple holds $1$, and their number
+  is binomial.
+\end{proof}
+
+\section{Lower bounds}\label{sec:lower}
+
+\subsection{Lower bound for 3-majority}
+
+\begin{lemma}[Escaping a moving target]\label{lem:escape}
+  \lean{Dynamics.expList_escape, Dynamics.expList_sum}
+  \leanok
+  If a round-based process starts in $G_0$ and, for every $t < T$, one round
+  from any state of $G_t$ misses $G_{t+1}$ with probability at most $p$, then
+  after $T$ rounds it lies outside $G_T$ with probability at most $Tp$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Induction on $T$, conditioning on the first round.
+\end{proof}
+
+\begin{lemma}[Lemma 4.1]\label{lem:4_1}
+  \lean{Plurality.lemma_4_1, Plurality.mu_le_of_count_le, Plurality.sq_div_le_sum_sq}
+  \leanok
+  \uses{lem:2_1, lem:tails}
+  Let $k\sqrt{n\log n} \le b \le n/k$. If $c_j \le n/k + b$, then
+  $\Pr(C_{j,t+1} \ge n/k + (1 + 3/k)b \mid C_t = c) \le 1/n^2$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  By Cauchy--Schwarz $\sum_h c_h^2 \ge n^2/k$, so
+  $\mu_j \le c_j(1 + c_j/n - 1/k)$. Writing $c_j = n/k + a$ with $a \le b$,
+  this is at most $n/k + (1+1/k)b + b^2/n \le n/k + (1+2/k)b$. Hoeffding's
+  inequality with deviation $b/k \ge \sqrt{n\log n}$ gives $1/n^2$.
+\end{proof}
+
+\begin{theorem}[Theorem 4.2, lower bound for 3-majority]\label{thm:4_2}
+  \lean{Plurality.theorem_4_2, Plurality.theorem_4_2_log, Plurality.color_stays_small, Plurality.balancedSet}
+  \leanok
+  \uses{lem:4_1, lem:escape}
+  Let $k \ge 3$ and suppose every color starts with at most $n/k + b$ nodes,
+  where $b \ge k\sqrt{n\log n}$. If $b(1 + 3/k)^T \le n/k$, in particular if
+  $T \le \frac k3 \log\frac{n}{kb}$, then the coloring after $T$ rounds is
+  monochromatic with probability at most $kT/n^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  For each color apply Lemma~\ref{lem:escape} to the thresholds
+  $n/k + b(1+3/k)^t$, with Lemma~\ref{lem:4_1} for each round. A
+  monochromatic coloring has a color with $n > 2n/k$ nodes, above its final
+  threshold; sum over the $k$ colors.
+\end{proof}
+
+\begin{remark}
+  With $b = \max\{(n/k)^{1-\varepsilon}, k\sqrt{n\log n}\}$ this gives
+  $\Omega(k\log(n/(kb)))$ rounds, which is $\Omega(k\log n)$ for
+  $k \le n^{1/4-\delta}$. The paper states $\Omega(k\log n)$ for all
+  $k \le (n/\log n)^{1/4}$; near that end $n/k = k\sqrt{n\log n}$, and this
+  argument gives fewer rounds. The proof here uses a fixed schedule of
+  thresholds, chosen in advance, for the union bound.
+\end{remark}
+
+\subsection{Which 3-input rules solve plurality consensus}
+
+\begin{definition}[Rules, $\Delta$, $\delta$ and solvers]\label{def:good_rules}
+  \lean{Plurality.Rule, Plurality.Conservative, Plurality.ClearMajority, Plurality.majCount, Plurality.deltaCount, Plurality.UniformRule, Plurality.Solver}
+  \leanok
+  \uses{def:rule, def:kernel}
+  A rule is \emph{conservative} if it returns one of its inputs. It has the
+  \emph{clear-majority} property if it returns the majority color whenever two
+  inputs agree. For colors $r \ne b$, $\Delta_r$ counts the orderings of
+  $(r,r,b)$ on which the rule returns $r$. For distinct $r,g,b$, $\delta_c$
+  counts the orderings of $(r,g,b)$ on which it returns $c$; the rule is
+  \emph{uniform} if $\delta_r = 2$ for all distinct triples. It is an
+  \emph{$(s,\varepsilon)$-solver} if from every coloring whose unique plurality
+  color $m$ has bias at least $s$, consensus on $m$ is eventually reached with
+  probability at least $1-\varepsilon$.
+\end{definition}
+
+\begin{lemma}[Consensus needs survival]\label{lem:alive}
+  \lean{Plurality.mono_le_alive, Plurality.count_runWith_eq_zero}
+  \leanok
+  \uses{def:good_rules}
+  Under a conservative rule a color without nodes never returns. Hence for all
+  $T, T_0$, the probability of consensus on $m$ at time $T$ is at most the
+  probability that $m$ has a node at time $T_0$.
+\end{lemma}
+
+\begin{theorem}[Theorem 4.8(a), clear majority]\label{thm:4_8_a}
+  \lean{Plurality.theorem_4_8_a, Plurality.not_solver_of_drift, Plurality.expected_red_le, Plurality.expected_red_le_iter}
+  \leanok
+  \uses{def:good_rules, lem:adopt}
+  Let $8 \mid n$. With only colors $r, b$ present and $x$ the fraction of $r$,
+  a node adopts $r$ with probability $p(x)$, where
+  $p(x) - x = x(1-x)\bigl(x(\Delta_r - 2) + (1-x)(2 - \Delta_b)\bigr)$. If
+  $\Delta_r \le 2 \le \Delta_b$, the number of $r$ nodes is a supermartingale,
+  so from $5n/8$ nodes of $r$ (bias $n/4$) consensus on $r$ has probability at
+  most $5/8$ at every time: the rule is not an $(n/4, 1/4)$-solver.
+  Consequently, for an $(n/4, 1/4)$-solver and every pair $r \ne b$, either
+  $\Delta_r = \Delta_b = 3$ or $\Delta_r, \Delta_b \le 1$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  $\E[X_T] \le X_0$ by induction on $T$, and $\Pr(X_T = n) \le \E[X_T]/n$.
+\end{proof}
+
+\begin{remark}
+  The paper states that an $(n/4,1/4)$-solver has the clear-majority
+  property, i.e.\ that $\Delta_r, \Delta_b \le 1$ is also impossible. Its
+  proof uses the supermartingale property, written out when red is the
+  majority. For $\Delta_r, \Delta_b \le 1$ the drift is positive when red is
+  the minority (the process is pulled to the interior point
+  $x^* = (2 - \Delta_b)/(4 - \Delta_r - \Delta_b)$), so this case needs
+  another argument; it is not formalized.
+\end{remark}
+
+\begin{lemma}[Adopting $r$ among three colors]\label{lem:adopt3}
+  \lean{Plurality.adopt_r_le, Plurality.avg_adopt_r_le, Plurality.expected_count_le, Plurality.jump_prob_le}
+  \leanok
+  \uses{def:good_rules, lem:adopt, lem:tails}
+  Let the rule be conservative with the clear-majority property, let only
+  $r, g, b$ be present and $\delta_r \le 1$. Then
+  $p(r) \le 3x^2 - 2x^3 + \delta_r x_r x_g x_b \le x(3x - 2x^2 + (1-x)^2/4)$,
+  which is at most $0.97x$ for $x \le 2/5$; and from $x \le 2/5$ one round
+  ends above $2n/5$ with probability at most $e^{-9n/31250}$.
+\end{lemma}
+
+\begin{lemma}[$r$ dies out]\label{lem:extinct}
+  \lean{Plurality.frozenStep, Plurality.potential, Plurality.frozen_potential_le, Plurality.frozen_stop_le, Plurality.foldl_frozen_eq, Plurality.alive_le}
+  \leanok
+  \uses{lem:adopt3, lem:escape}
+  Under the hypotheses of Lemma~\ref{lem:adopt3}, starting with at most $2n/5$
+  nodes of $r$, the probability that $r$ still has a node after $T$ rounds is
+  at most $0.97^T c_r + T e^{-9n/31250}$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Consider the chain frozen once $r$ exceeds $2n/5$. On it,
+  $\Phi = C_r\,\mathbb 1[C_r \le 2n/5]$ contracts by $0.97$ in every state,
+  it is frozen within $T$ rounds with probability at most $Te^{-9n/31250}$,
+  and it agrees with the real chain until it is frozen.
+\end{proof}
+
+\begin{theorem}[Theorem 4.8(b), uniform property]\label{thm:4_8_b}
+  \lean{Plurality.theorem_4_8_b, Plurality.not_solver_of_nonuniform, Plurality.extinctRounds, Plurality.deltaCount_sum}
+  \leanok
+  \uses{lem:extinct, lem:alive}
+  Let $60 \mid n$ and $\log n \ge 20$. A rule with the clear-majority property
+  that is an $(n/20, 1/4)$-solver has the uniform property.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  If a triple is not uniform, some color $r$ of it has $\delta_r \le 1$,
+  since the three counts sum to $6$. Start from $23n/60$ nodes of $r$, $n/3$
+  of $g$ and $17n/60$ of $b$: $r$ is the unique plurality color with bias
+  $n/20$. By Lemmas~\ref{lem:extinct} and~\ref{lem:alive}, with
+  $T_0 = \lceil\log(8n)/\log(100/97)\rceil$, consensus on $r$ has probability
+  at most $1/8 + 1/8$ at every time.
+\end{proof}
+
+\begin{remark}
+  The paper's proof (Lemma 4.10) is brief: it treats $\delta_r = 1$ with
+  $(\delta_g,\delta_b) \in \{(3,2),(4,1)\}$ and concludes that $r$ ``will not
+  converge'' by iterating a one-round estimate. The proof here covers every
+  non-uniform triple and writes the iteration out in full.
+\end{remark}
+
+\subsection{A lower bound for \texorpdfstring{$h$}{h}-plurality}
+
+\begin{definition}[$h$-plurality]\label{def:hplur}
+  \lean{Plurality.HSample, Plurality.HRound, Plurality.mult, Plurality.hplur, Plurality.hstep, Plurality.hrun}
+  \leanok
+  \uses{def:config}
+  Every node samples $h$ nodes and a uniformly random ordering $\sigma$ of the
+  $h$ sample positions, and adopts the color of the position of smallest
+  $\sigma$-rank among those whose color is most frequent. All tied colors
+  appear equally often, so each is chosen with the same probability.
+\end{definition}
+
+\begin{lemma}[Adoption under $h$-plurality]\label{lem:hadopt}
+  \lean{Plurality.hplur_first, Plurality.avg_hadopt_le, Plurality.avg_eval_two, Plurality.avg_prod_iter}
+  \leanok
+  \uses{def:hplur}
+  A node adopts $j$ with probability at most $x_j + \frac{h^2}{2}x_j^2$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  If $j$ wins and is seen exactly once, all $h$ sampled colors are distinct
+  and $j$ is at the position ranked first, which has probability $x_j$.
+  Otherwise $j$ is seen at least twice, and
+  $\Pr(N_j \ge 2) \le \E[N_j(N_j-1)]/2 = \binom h2 x_j^2$.
+\end{proof}
+
+\begin{lemma}[Lemma 4.11]\label{lem:4_11}
+  \lean{Plurality.lemma_4_11, Plurality.lemma_4_11_paper, Plurality.exp_bound_le}
+  \leanok
+  \uses{lem:hadopt, lem:tails}
+  If $c_j \le a \le 2n/k$, then
+  $\Pr(C_{j,t+1} \ge a(1 + 2h^2/k)) \le \exp(-2(ah^2/k)^2/n)$, which is at
+  most $e^{-2nh^4/k^4}$ when $a \ge n/k$.
+\end{lemma}
+
+\begin{remark}
+  The paper states the factor $1 + h^2/k$ but its proof gives
+  $1 + 2h^2/k$, which is also what Theorem~\ref{thm:4_12} uses. Allowing
+  $c_j \le a$ instead of $c_j = a$ covers colors below $n/k$, which the
+  paper's proof of Theorem~\ref{thm:4_12} needs but the lemma excludes.
+\end{remark}
+
+\begin{theorem}[Theorem 4.12, lower bound for $h$-plurality]\label{thm:4_12}
+  \lean{Plurality.theorem_4_12, Plurality.theorem_4_12_log, Plurality.hBalancedSet}
+  \leanok
+  \uses{lem:4_11, lem:escape}
+  Let $k \ge 3$. If every color starts with at most $\frac32\cdot\frac nk$
+  nodes and $T \le \frac{k}{2h^2}\log\frac43$, then after $T$ rounds of
+  $h$-plurality the coloring is monochromatic with probability at most
+  $kT e^{-2nh^4/k^4}$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  As for Theorem~\ref{thm:4_2}, with thresholds
+  $\frac32\cdot\frac nk(1 + 2h^2/k)^t \le 2n/k$.
+\end{proof}
+
+\section{The two-opinion model}\label{sec:binary-model}
+
+This section and the next ones, up to Section~\ref{sec:proof-main}, give a complete, elementary
+proof that the \emph{3-majority} opinion-dynamics process on $n$ fully-mixing agents, each
+holding one of two opinions, reaches consensus within $O(\log n)$ rounds with probability
+$1-O(1/n)$, provided the initial imbalance between the two opinions exceeds a fixed constant
+fraction of $n$ (at least $60\%$ vs.\ $40\%$). The probability space is finite and uniform
+throughout; the only analytic ingredient beyond finite sums is a single self-contained
+exponential-moment (Chernoff-type) concentration lemma for sums of independent
+$\{0,1\}$-valued random variables, proved from the elementary bound $1+x \le e^x$: no measure
+theory, no PMF/kernels, no appeal to Mathlib's probability library. This is a genuinely
+different regime from the companion push-protocol development (library \texttt{RumorSpread} of
+the \texttt{epidemics} package). The opinion-$1$ count is \emph{not} monotone in the round index
+(an unlucky round can shrink it), so a counting argument over ``good rounds'' does not suffice,
+and honest concentration around the process's mean trajectory is needed in \emph{both} the
+growth and saturation phases. This argument has been \emph{fully formalized} (no
+\texttt{sorry}) in Lean~4 + Mathlib; the main theorem is
+\texttt{ThreeMajority.majority3\_consensus\_whp}.
+
+Fix $n \ge 1$ and let $V = \{0,1,\dots,n-1\}$ be the set of agents, each
+holding one of two opinions, $1$ (``red'') or $0$ (``blue''). Write
+$I \subseteq V$ for the set of agents currently holding opinion $1$.
+
+\begin{definition}[Round randomness]\label{def:round}
+  \lean{ThreeMajority.Tgt3}
+  \leanok
+  A \emph{round configuration} is a function $r \colon V \to V \times V
+  \times V$ assigning to every agent $v$ an ordered triple of \emph{samples},
+  each drawn independently and uniformly from $V$, \emph{with} replacement
+  (an agent may sample itself, or the same agent twice; this is harmless, since a
+  majority of three Boolean values is always well defined). Let
+  $R_n = V^{3V}$ denote the (finite) set of round configurations, with the
+  uniform probability measure.
+\end{definition}
+
+\begin{definition}[Majority step]\label{def:binary-step}
+  \lean{ThreeMajority.step, ThreeMajority.sampleCount, ThreeMajority.sampleCountOf, ThreeMajority.mem_step}
+  \leanok
+  \uses{def:round}
+  For an opinion-$1$ set $I \subseteq V$ and $r \in R_n$,
+  \[
+    \mathrm{step}(I,r) \;=\; \{\, v \in V : \text{at least two of } r(v)\text{'s three
+    coordinates lie in } I \,\}.
+  \]
+  Each agent independently samples $3$ agents and adopts the majority of
+  their current opinions.
+\end{definition}
+
+\begin{definition}[Process]\label{def:process}
+  \lean{ThreeMajority.run}
+  \leanok
+  \uses{def:binary-step}
+  Fix a horizon $T \in \N$ and an initial set $I_0 \subseteq V$. The sample
+  space is $\Omega = R_n^{\,T}$ with the uniform (i.i.d.) measure. For
+  $r = (r_0,\dots,r_{T-1}) \in \Omega$ define $I_{t+1} =
+  \mathrm{step}(I_t, r_t)$. We write $X_t = |I_t|$ and $U_t = n - X_t$. In
+  the formalization, a trajectory is a \texttt{List} of round configurations
+  and $\mathrm{run}\ I\ l$ folds \texttt{step} over the list $l$.
+\end{definition}
+
+\begin{lemma}[Monotone coupling]\label{lem:mono}
+  \lean{ThreeMajority.step_mono, ThreeMajority.run_mono, ThreeMajority.sampleCount_mono}
+  \leanok
+  \uses{def:binary-step, def:process}
+  For a \emph{fixed} round $r$, the map $I \mapsto \mathrm{step}(I,r)$ is
+  monotone: $I \subseteq I'$ implies $\mathrm{step}(I,r) \subseteq
+  \mathrm{step}(I',r)$; iterating over a trajectory, $\mathrm{run}$ is
+  monotone in the same sense. This is purely combinatorial (no probability
+  involved).
+\end{lemma}
+
+\begin{remark}
+  Unlike the push protocol, where the analogous monotonicity
+  (Lemma~\ref{lem:mono} there) is load-bearing throughout, here the
+  per-round probabilistic estimates below (Lemmas~\ref{lem:growthround},
+  \ref{lem:satclosed}, etc.) are instead stated and proved directly for
+  \emph{any} set $I$ satisfying a hypothesis on $|I|$, using monotonicity of
+  the real polynomial $p$ of Section~\ref{sec:map} on $[0,1]$ rather than a
+  reference-embedding argument via Lemma~\ref{lem:mono}. Lemma~\ref{lem:mono}
+  is recorded because it is the exact analogue of the push protocol's
+  structural fact, but it is not otherwise used by the chain of lemmas
+  leading to the main theorem.
+\end{remark}
+
+\section{Two opinions from a 3/5 majority}\label{sec:main-statement}
+
+Throughout, $\log$ denotes the natural logarithm.
+
+\begin{theorem}[3-majority reaches consensus in $O(\log n)$ rounds w.h.p.]
+  \label{thm:main}
+  \lean{ThreeMajority.majority3_consensus_whp}
+  \leanok
+  \uses{lem:mainfailclean}
+  Let $n$ be such that $\log n \ge 30$ (in particular $n \ge 2$), let
+  $I_0 \subseteq V$ with $|I_0| \ge \tfrac35 n$, and set
+  \[
+    T \;=\; 10 + (T_{2a}(n) + 2), \qquad T_{2a}(n) = \ceil{6\log n}.
+  \]
+  Then $\Pr[\, I_T = V \,] \;\ge\; 1 - \dfrac{500}{n}$.
+\end{theorem}
+
+\begin{remark}
+  As in the push protocol's write-up, the threshold $\log n \ge 30$ and
+  the constant $500$ are deliberately crude: the proof is organized to keep
+  every inequality an easy direct computation, not to be sharp. Reaching
+  this modest, two-digit threshold on $\log n$ (rather than an
+  astronomically large one) relies on two ingredients in
+  Section~\ref{sec:ineq}: a degree-$11$ instance of the generic
+  exponential-vs-power bound (Lemma~\ref{lem:exppow}), and a log-log bound
+  tangent at a reference point near the threshold itself rather than at the
+  fixed point $e$ (Lemma~\ref{lem:loglog}). It is known
+  (Doerr--Goldberg--Minder--Sauerwald--Scheideler 2011;
+  Becchetti--Clementi--Natale--Pasquale--Silvestri, SODA 2015) that an
+  initial imbalance of only $\Theta(\sqrt{n\log n})$ already suffices for
+  $O(\log n)$-round consensus w.h.p.; reaching that sharp threshold
+  requires tracking the process on the scale of its own standard deviation
+  throughout, a substantially more delicate multi-scale argument. Here a
+  constant-fraction initial imbalance keeps every step to a single,
+  reusable Chernoff bound (Section~\ref{sec:chernoff}) applied at a handful
+  of explicit parameters.
+\end{remark}
+
+The proof has two phases, as in the push protocol, but for a structurally
+different reason: \textbf{growth} (Section~\ref{sec:growth}), where the
+opinion-$1$ fraction self-amplifies from $60\%$ to $75\%$; and
+\textbf{saturation} (Section~\ref{sec:saturation}), where the last
+dissenting agents are eliminated in three stages. Because the process is
+not monotone in the round index, \emph{both} phases need the Chernoff bound
+of Section~\ref{sec:chernoff}, unlike the push protocol, where only
+saturation needed a (much weaker) expectation argument.
+
+\section{Finite uniform probability and independence}\label{sec:prelim}
+
+As in the push protocol, all randomness is uniform over finite types, so
+instead of measure theory or \texttt{PMF} we work with plain finite sums.
+
+\begin{definition}[Average]\label{def:avg}
+  \lean{ThreeMajority.avg}
+  \leanok
+  For a finite type $\alpha$ and $f \colon \alpha \to \R$,
+  $\mathrm{avg}(f) := \bigl(\sum_a f(a)\bigr)/|\alpha|$ is the expectation of
+  $f$ under the uniform distribution on $\alpha$.
+\end{definition}
+
+\begin{definition}[Trajectory expectation]\label{def:expList}
+  \lean{ThreeMajority.expList}
+  \leanok
+  \uses{def:avg}
+  Exactly as in the push protocol: $\mathrm{expList}\ \alpha\ T\ F$ is the
+  expectation of a functional $F$ of a trajectory of $T$ i.i.d.\ uniform
+  draws from $\alpha$, defined by recursion on $T$ (the head draw is
+  averaged out first), so conditioning on the first round is a definitional
+  unfolding.
+\end{definition}
+
+\begin{lemma}[Basic properties]\label{lem:avg-basic}
+  \lean{ThreeMajority.avg_nonneg, ThreeMajority.avg_le_avg, ThreeMajority.avg_add,
+    ThreeMajority.avg_sub, ThreeMajority.avg_const_mul, ThreeMajority.avg_sum,
+    ThreeMajority.avg_indicator, ThreeMajority.avg_const,
+    ThreeMajority.expList_nonneg, ThreeMajority.expList_le_expList,
+    ThreeMajority.expList_add, ThreeMajority.expList_const_mul,
+    ThreeMajority.expList_const, ThreeMajority.expList_append}
+  \leanok
+  \uses{def:avg, def:expList}
+  $\mathrm{avg}$ and $\mathrm{expList}$ are monotone, additive, homogeneous,
+  and constants pass through unchanged; $\mathrm{expList}$ over a
+  concatenated horizon splits as a nested $\mathrm{expList}$
+  (\texttt{expList\_append}), used to glue phases in
+  Section~\ref{sec:proof-main}.
+\end{lemma}
+
+\begin{lemma}[Independence over a product space]\label{lem:indep}
+  \lean{ThreeMajority.avg_mul_prod, ThreeMajority.avg_fst_mul, ThreeMajority.avg_snd_mul,
+    Dynamics.avg_equiv, ThreeMajority.avg_prod_pi, ThreeMajority.avg_eval}
+  \leanok
+  \uses{def:avg}
+  \textbf{New relative to the push protocol}, since that development only
+  ever averaged over a single uniform draw at a time. For finite types
+  $\beta,\delta$ and $g \colon \beta\to\R$, $h\colon\delta\to\R$:
+  $\mathrm{avg}(p \mapsto g(p_1)h(p_2)) = \mathrm{avg}(g)\,\mathrm{avg}(h)$
+  over the product $\beta\times\delta$ (\texttt{avg\_mul\_prod}), with
+  marginal consequences \texttt{avg\_fst\_mul}/\texttt{avg\_snd\_mul}.
+  Iterating over a $\mathrm{Fin}\ n$-indexed product
+  (\texttt{avg\_prod\_pi}): for $f \colon \mathrm{Fin}\ n \to \gamma \to \R$,
+  \[
+    \mathrm{avg}\Bigl(x \mapsto \textstyle\prod_i f_i(x_i)\Bigr)
+      \;=\; \prod_i \mathrm{avg}(f_i)
+  \]
+  over $x \colon \mathrm{Fin}\ n \to \gamma$: the discrete,
+  measure-theory-free form of ``coordinate projections on a product space
+  are independent,'' with a one-coordinate marginal corollary
+  (\texttt{avg\_eval}). This is exactly the independence fact that lets the
+  $n$ agents' per-round updates be combined into a single concentration
+  bound (Section~\ref{sec:chernoff}).
+\end{lemma}
+
+\section{The majority map}\label{sec:map}
+
+Write $x = X_t/n \in [0,1]$ for the opinion-$1$ fraction, and
+$\mathrm{ind}(I)$ for the real-valued membership indicator of $I$, so
+$\mathrm{avg}(\mathrm{ind}(I)) = |I|/n$.
+
+\begin{lemma}[Majority-of-three as a polynomial]\label{lem:majpoly}
+  \lean{ThreeMajority.ind, ThreeMajority.avg_ind, ThreeMajority.avg_ind_eq,
+    ThreeMajority.majorityIndicator_eq}
+  \leanok
+  \uses{def:avg, def:binary-step}
+  For $a,b,c \in \{0,1\}$: $\mathbf 1[a+b+c\ge2] = ab+bc+ac-2abc$. Applied
+  pointwise to the three samples of a fixed agent, this expresses the
+  majority indicator as a polynomial in the three membership indicators.
+\end{lemma}
+
+\begin{definition}[Per-agent contribution]\label{def:Ymaj}
+  \lean{ThreeMajority.Y_maj, ThreeMajority.Y_maj_zero_one, ThreeMajority.card_step_eq_sum}
+  \leanok
+  \uses{lem:majpoly}
+  $Y_{\mathrm{maj}}(I,v,s) \in \{0,1\}$ is $1$ iff a majority of the sample
+  triple $s$ lies in $I$ (independent of $v$, kept as a function of $v$ to
+  match the shape the Chernoff bound of Section~\ref{sec:chernoff} expects).
+  Then $|\mathrm{step}(I,r)| = \sum_v Y_{\mathrm{maj}}(I,v,r(v))$
+  (\texttt{card\_step\_eq\_sum}): the per-agent, $\{0,1\}$-valued
+  decomposition that Section~\ref{sec:chernoff}'s tail bounds need.
+\end{definition}
+
+\begin{lemma}[Exact one-round drift]\label{lem:drift}
+  \lean{ThreeMajority.avg_ind_mul_fst_snd1, ThreeMajority.avg_ind_mul_snd1_snd2,
+    ThreeMajority.avg_ind_mul_fst_snd2, ThreeMajority.avg_ind_mul_triple,
+    ThreeMajority.avg_Y_maj_eq, ThreeMajority.sum_avg_Y_maj, ThreeMajority.avg_card_step}
+  \leanok
+  \uses{def:Ymaj, lem:indep}
+  Conditionally on a fixed $I$ with $|I|=m$, the next count
+  $X_{t+1} = |\mathrm{step}(I,r)|$ satisfies
+  \[
+    \E_r[X_{t+1}] \;=\; n\,p(x), \qquad p(x) := 3x^2-2x^3, \qquad x = m/n,
+  \]
+  proved exactly (no approximation) via Lemma~\ref{lem:majpoly},
+  Definition~\ref{def:Ymaj} and the independence toolkit of
+  Lemma~\ref{lem:indep} (each pairwise/triple product of membership
+  indicators over distinct coordinates of the product space
+  $\mathrm{Tgt3}\ n$ factors by \texttt{avg\_mul\_prod}).
+\end{lemma}
+
+\begin{definition}[Dissent contribution]\label{def:Ydis}
+  \lean{ThreeMajority.Y_dis, ThreeMajority.Y_dis_zero_one, ThreeMajority.card_dissent_eq_sum,
+    ThreeMajority.sum_avg_Y_dis}
+  \leanok
+  \uses{def:Ymaj, lem:drift}
+  $Y_{\mathrm{dis}} := 1 - Y_{\mathrm{maj}}$, the complementary per-agent
+  dissent contribution, so $n - |\mathrm{step}(I,r)| = \sum_v
+  Y_{\mathrm{dis}}(I,v,r(v))$ with mean $n - n\,p(x)$
+  (\texttt{sum\_avg\_Y\_dis}); by the algebraic identity
+  $1-p(x) = (1-x)^2(1+2x)$ this is the quantity controlled in
+  Section~\ref{sec:saturation}.
+\end{definition}
+
+\begin{remark}
+  The algebraic identities for $p$ used throughout below ($p(x)-x =
+  x(1-x)(2x-1)$, $1-p(x) = (1-x)^2(1+2x)$, and the growth/saturation
+  regional bounds $p(\tfrac12+\beta)-\tfrac12 \ge \tfrac54\beta$ for
+  $0\le\beta\le\tfrac14$ and $u(3-2u)\le\tfrac58$ for $0\le u\le\tfrac14$)
+  are not isolated as separate Lean lemmas: each use site
+  (\texttt{growth\_round}, \texttt{saturation\_round\_closed},
+  \texttt{saturation\_mean\_quad}) re-derives the specific polynomial
+  inequality it needs inline via \texttt{ring}/\texttt{nlinarith}, in the
+  same spirit as the push protocol's reverse-Markov bound, which is also
+  not isolated as its own named lemma.
+\end{remark}
+
+\section{Elementary inequalities}\label{sec:ineq}
+
+\begin{lemma}[Quadratic-tight logarithm bound]\label{lem:logquad}
+  \lean{ThreeMajority.log_ge_quadratic}
+  \leanok
+  For $\tfrac12 \le x \le 1$: $(x-1)-(x-1)^2 \le \log x$. (Mathlib's crude
+  linear bound $\log x \ge x-1$ is false for $x<1$ and, worse, plugging the
+  correct one-sided bound $1-\tfrac1x\le\log x$ into the Chernoff exponent
+  $k-\mu-k\log(k/\mu)$ gives exactly $0$ when $k/\mu\to1$, which is useless. This
+  quadratic correction, derived from Mathlib's degree-$3$ Taylor lower bound
+  for $\exp$ by elementary algebra, is what makes the growth-phase Chernoff
+  bound (Lemma~\ref{lem:growthround}) bite.)
+\end{lemma}
+
+\begin{lemma}[Exponential beats any fixed power]\label{lem:exppow}
+  \lean{Real.pow_div_factorial_le_exp}
+  \leanok
+  For $x\ge0$ and any $k\in\N$: $x^k/k! \le \exp(x)$: the single
+  degree-$k$ term of the Taylor truncation, extracted by dropping every
+  other (nonnegative, since $x\ge0$) term of the sum. Choosing $k$ large enough relative to a given
+  lower bound on $\log n$ lets $n$ be shown to dominate any fixed
+  polynomial in $\log n$ using only a \emph{modest} such lower bound
+  (Stage 2b, Lemma~\ref{lem:stage2b}, and the final numeric bound
+  Lemma~\ref{lem:mainfailclean}); a single low-degree truncation, such
+  as the cubic case alone, would instead force $\log n$ to be
+  astronomically large.
+\end{lemma}
+
+\begin{lemma}[Tangent-line log bound]\label{lem:logtangent}
+  \lean{ThreeMajority.log_le_tangent_div, ThreeMajority.exp_three_ge_twenty}
+  \leanok
+  For $L>0$ and any reference point $c>0$: $\log L \le \log c - 1 + L/c$,
+  from the crude bound $\log t \le t - 1$ applied to $t = L/c$; tight at
+  $L=c$ (equality there), unlike a bound tangent at a single globally-fixed
+  point, so choosing $c$ near the $L$ actually in play gives a far sharper
+  bound. Also records $\exp(3)\ge20$ (cubing the standard $10$-digit lower
+  bound on $e$), used to instantiate $c=\exp(3)$ below.
+\end{lemma}
+
+\begin{lemma}[Log-log bound]\label{lem:loglog}
+  \lean{ThreeMajority.log_log_le_of_pos}
+  \leanok
+  \uses{lem:logtangent}
+  For $\log x>0$: $\log\log x \le 2 + (\log x)/20$, from
+  Lemma~\ref{lem:logtangent} tangent at the reference point
+  $c=\exp(3)\approx20.09$ (so $\log c = 3$ exactly), combined with
+  $\exp(3)\ge20$ to replace $1/\exp(3)$ by the cruder but rational $1/20$.
+  Far tighter, once $\log x$ is more than a few units above $e$, than a
+  bound tangent at the fixed point $c=e$ (the crude bound $\log t\le t-1$
+  applied directly at $t=(\log x)/e$), which is exactly the regime
+  Lemma~\ref{lem:stage2b} needs. Used only inside Lemma~\ref{lem:stage2b}'s
+  numeric estimate.
+\end{lemma}
+
+\section{An elementary Chernoff bound}\label{sec:chernoff}
+
+The only concentration tool used in the whole development, and the only
+place beyond elementary combinatorics where real exponentials appear. These
+bounds are proved once in the shared \texttt{dynamics} library
+(\texttt{Dynamics/Chernoff.lean}, namespace \texttt{Dynamics}), which the
+plurality and median developments use as well.
+
+\begin{lemma}[MGF bound]\label{lem:mgf}
+  \lean{Dynamics.avg_chernoff_mgf}
+  \leanok
+  \uses{lem:indep}
+  Let $Y_1,\dots,Y_n \colon \gamma \to \{0,1\}$ be the per-agent
+  contributions on the product space $\mathrm{Fin}\ n \to \gamma$ (one
+  independent draw of $\gamma$ per agent), with $\mu=\sum_i\mathrm{avg}(Y_i)$
+  and $X(x) := \sum_i Y_i(x_i)$. Then for every real $t$ (no sign
+  restriction):
+  \[
+    \E[\exp(tX)] \;\le\; \exp\bigl(\mu(e^t-1)\bigr).
+  \]
+  Proved via the independence toolkit (Lemma~\ref{lem:indep}) applied to
+  $x \mapsto \prod_i \exp(tY_i(x_i))$, and the elementary bound
+  $1+y\le e^y$ (Mathlib's \texttt{Real.add\_one\_le\_exp}) at each factor.
+\end{lemma}
+
+\begin{lemma}[Chernoff tail bounds]\label{lem:chernoff}
+  \lean{Dynamics.avg_chernoff_upper_of_mgf, Dynamics.avg_chernoff_lower_of_mgf}
+  \leanok
+  \uses{lem:mgf}
+  In the setting of Lemma~\ref{lem:mgf}: for $t\ge0$ and any $k$,
+  $\Pr[X\ge k] \le \exp(\mu(e^t-1)-tk)$ (\texttt{avg\_chernoff\_upper\_of\_mgf}, Markov
+  applied to $\exp(tX)$); symmetrically for $t\le0$,
+  $\Pr[X\le k] \le \exp(\mu(e^t-1)-tk)$ (\texttt{avg\_chernoff\_lower\_of\_mgf}).
+\end{lemma}
+
+\begin{lemma}[Closed-form tail bounds at the optimal $t$]\label{lem:chernofflog}
+  \lean{Dynamics.avg_chernoff_upper_log, Dynamics.avg_chernoff_lower_log}
+  \leanok
+  \uses{lem:chernoff}
+  Plugging $t=\log(k/\mu)$ into Lemma~\ref{lem:chernoff}: for $k\ge\mu>0$,
+  \[
+    \Pr[X\ge k] \;\le\; \exp\bigl(k-\mu-k\log(k/\mu)\bigr)
+    \qquad(\mu=\E X),
+  \]
+  and symmetrically for $0<k\le\mu$,
+  $\Pr[X\le k] \le \exp(k-\mu-k\log(k/\mu))$.
+  Both closed forms are \emph{mean-scaled}: the exponent depends on the true
+  $\mu$ directly, not on a crude worst-case range/variance proxy, which
+  matters late in the saturation phase once few at-risk agents remain
+  (Lemma~\ref{lem:stage2b}). The Lean statements are the generalized
+  variants, which take only an \emph{upper} bound $\mu_{\mathrm{ub}}\ge\mu$
+  (\texttt{avg\_chernoff\_upper\_log}, used by the saturation phase) or a
+  \emph{lower} bound $\mu_{\mathrm{lb}}\le\mu$ (\texttt{avg\_chernoff\_lower\_log}, used by
+  the growth phase) on the true mean (the exact forms are the case of equality): monotonicity of the exponent in $\mu$ at the optimal $t$
+  makes both directions sound, and this is the form each phase actually
+  needs, since the exact mean depends on $x=|I|/n$ while the phases only
+  assume an inequality on $|I|$.
+\end{lemma}
+
+\section{Two opinions: the growth phase}\label{sec:growth}
+
+Set $\beta_j = \tfrac1{10}(1.1)^j$ for $j=0,\dots,10$; $\beta_0=0.1$ (the
+hypothesis $X_0\ge0.6n$) and $\beta_{10}>0.25$.
+
+\begin{definition}[Bias schedule]\label{def:growthbias}
+  \lean{ThreeMajority.growthBias, ThreeMajority.growthBias_zero, ThreeMajority.growthBias_nonneg,
+    ThreeMajority.growthBias_mono, ThreeMajority.growthBias_le_of_le,
+    ThreeMajority.growthBias_le_quarter, ThreeMajority.growthBias_ten}
+  \leanok
+  $\mathrm{growthBias}(j) := \tfrac1{10}(\tfrac{11}{10})^j$, the deterministic
+  bias target after $j$ growth rounds; monotone, $\le\tfrac14$ for $j\le9$,
+  and $>\tfrac14$ at $j=10$.
+\end{definition}
+
+\begin{lemma}[Single growth round]\label{lem:growthround}
+  \lean{ThreeMajority.growth_round}
+  \leanok
+  \uses{lem:drift, lem:chernofflog, def:growthbias}
+  Starting from opinion-$1$ fraction $\ge\tfrac12+\beta$
+  ($\tfrac1{10}\le\beta\le\tfrac14$), the probability of \emph{failing} to
+  reach the next bias target (guaranteed growth factor $\tfrac{11}{10}$,
+  comfortably below the true drift factor $\tfrac54$ from
+  Lemma~\ref{lem:drift}) is at most $\exp(-n/10^7)$. Proved by computing a
+  lower bound $\mu_{\mathrm{lb}} = n(\tfrac12+\tfrac54\beta)$ on the true
+  mean via monotonicity of $p$ on $[\tfrac12+\beta,1]$ (an inline
+  \texttt{nlinarith} computation, not a separate lemma), then applying the
+  lower-tail bound \texttt{avg\_tail\_le\_log\_ge} at
+  $k=n(\tfrac12+\tfrac{11}{10}\beta)$, and bounding the resulting exponent
+  using Lemma~\ref{lem:logquad}.
+\end{lemma}
+
+\begin{lemma}[Union bound over growth rounds]\label{lem:growthfail}
+  \lean{ThreeMajority.growth_fail_le}
+  \leanok
+  \uses{lem:growthround}
+  Starting from bias $\mathrm{growthBias}(i)$, after $j$ further rounds
+  (with $i+j\le10$) the probability of failing to reach
+  $\mathrm{growthBias}(i+j)$ is at most $j\exp(-n/10^7)$, by induction on
+  $j$ via the $\mathrm{expList}$-conditioning idiom (mirroring the push
+  protocol's \texttt{Main.lean}).
+\end{lemma}
+
+\begin{lemma}[Phase 1]\label{lem:phase1}
+  \lean{ThreeMajority.growth_phase1}
+  \leanok
+  \uses{lem:growthfail}
+  Starting from opinion-$1$ fraction $\ge\tfrac35$, after $10$ rounds the
+  opinion-$1$ fraction exceeds $\tfrac34$, except with probability
+  $\le10\exp(-n/10^7)$.
+\end{lemma}
+
+\section{Two opinions: the saturation phase}\label{sec:saturation}
+
+Write $U_t = n-X_t$. By Lemma~\ref{lem:phase1}, $U_{10}\le n/4$ except with
+probability $\le10\exp(-n/10^7)$. Getting $U_t$ all the way to
+\emph{exactly} $0$ needs three stages, since a fixed-ratio Chernoff bound
+needs the mean itself to be $\Omega(\log n)$ for a polynomially-small
+per-round failure probability.
+
+\begin{lemma}[General per-round upper-tail bound]\label{lem:satclosed}
+  \lean{ThreeMajority.saturation_round_closed, ThreeMajority.saturation_round_generic}
+  \leanok
+  \uses{def:Ydis, lem:chernofflog}
+  Given a reference dissent bound $U_t\le M\le n/4$ and any target
+  $k\ge\tfrac58M$ (an upper bound $\mu_{\mathrm{ub}}=\tfrac58M$ on the true
+  one-round mean, via $1-p(x)=(1-x)^2(1+2x)\le\tfrac58(1-x)$ for
+  $x\ge\tfrac34$), the probability the next dissent count exceeds $k$ is at
+  most $\exp(k-\tfrac58M-k\log(k/(\tfrac58M)))$
+  (\texttt{saturation\_round\_closed}); the same conclusion holds for any
+  directly-supplied upper bound $\mu_{\mathrm{ub}}$ on the true mean
+  (\texttt{saturation\_round\_generic}, used by Stage 2b where the
+  quadratic estimate below is the tight one).
+\end{lemma}
+
+\begin{lemma}[Quadratic mean bound]\label{lem:satquad}
+  \lean{ThreeMajority.saturation_mean_quad}
+  \leanok
+  \uses{def:Ydis}
+  For any dissent bound $U_t\le M\le n$, the true one-round mean is at most
+  $3M^2/n$ (the crude bound $1-p(x)\le3(1-x)^2$, dropping the $\tfrac58$
+  refinement). Used both by Stage 2b and by Stage 2c (at $M=10$).
+\end{lemma}
+
+\begin{lemma}[Numeric per-round bound]\label{lem:satnumeric}
+  \lean{ThreeMajority.saturation_round_numeric}
+  \leanok
+  \uses{lem:satclosed, lem:logquad}
+  Lemma~\ref{lem:satclosed}'s exponent, simplified via Mathlib's
+  quadratic-tight Pad\'e bound for $\log$
+  (\texttt{Real.le\_log\_one\_add\_of\_nonneg}) to the closed form
+  $-\lambda^2/(k+\tfrac58M)$, $\lambda=k-\tfrac58M$.
+\end{lemma}
+
+\begin{lemma}[Stage 2a per-round contraction]\label{lem:satcontract}
+  \lean{ThreeMajority.saturation_round_contract}
+  \leanok
+  \uses{lem:satnumeric}
+  Guaranteed contraction factor $0.7$ (vs.\ the true $\tfrac58$): failure
+  probability $\le\exp(-M/250)$.
+\end{lemma}
+
+\begin{definition}[Deterministic dissent target]\label{def:satafter}
+  \lean{ThreeMajority.satAfter, ThreeMajority.satAfter_ge_floor, ThreeMajority.satAfter_zero,
+    ThreeMajority.satAfter_le_of_le, ThreeMajority.satAfter_contract_le}
+  \leanok
+  $\mathrm{satAfter}(n,M,i) := \max(500\log n,\ (0.7)^i M)$, the target
+  dissent bound after $i$ Stage 2a rounds, clamped below at the floor
+  $500\log n$; written in closed form (not recursively) so shifts by one
+  round agree definitionally on the unclamped branch.
+\end{definition}
+
+\begin{lemma}[Stage 2a, union bound]\label{lem:satfail}
+  \lean{ThreeMajority.saturation_fail_le}
+  \leanok
+  \uses{lem:satcontract, def:satafter}
+  Starting from a dissent bound $M$ ($500\log n\le M\le n/4$), offset $i$
+  rounds in, the probability the dissent count exceeds
+  $\mathrm{satAfter}(n,M,i+j)$ after $j$ further rounds is at most
+  $j\,n^{-2}$, by induction on $j$ via the same $\mathrm{expList}$-
+  conditioning idiom as Lemma~\ref{lem:growthfail}, with the tail direction
+  flipped (dissent shrinking rather than opinion-$1$ count growing).
+\end{lemma}
+
+\begin{lemma}[Stage 2a, wrapped]\label{lem:stage2a}
+  \lean{ThreeMajority.T2a, ThreeMajority.satAfter_quarter_le_floor, ThreeMajority.saturation_stage2a}
+  \leanok
+  \uses{lem:satfail}
+  With $T_{2a}(n) := \ceil{6\log n}$: starting from any dissent bound
+  $\le n/4$, after $T_{2a}(n)$ rounds the dissent count exceeds the floor
+  $500\log n$ with probability at most $T_{2a}(n)\cdot n^{-2}$.
+\end{lemma}
+
+\begin{lemma}[Stage 2b]\label{lem:stage2b}
+  \lean{ThreeMajority.saturation_stage2b}
+  \leanok
+  \uses{lem:satquad, lem:satclosed, lem:exppow, lem:loglog}
+  Provided $\log n\ge30$: whenever $U_t\le500\log n$,
+  $\Pr[U_{t+1}>10] \le \exp(-\log n) = 1/n$. One round, jumping from the
+  $\Theta(\log n)$ floor directly to the fixed constant $10$: since the
+  mean is already tiny ($\Theta((\log n)^2/n)$), this single round has an
+  astronomically small failure probability once $n$ is large enough to beat
+  the relevant polynomial in $\log n$, which a degree-$11$ instance of
+  Lemma~\ref{lem:exppow}, combined with the tighter tangent-line bound of
+  Lemma~\ref{lem:loglog}, already secures at this modest threshold.
+\end{lemma}
+
+\begin{lemma}[Stage 2c]\label{lem:stage2c}
+  \lean{ThreeMajority.saturation_stage2c}
+  \leanok
+  \uses{lem:satquad}
+  Whenever $U_t\le10$: $\Pr[U_{t+1}\ge1] \le 300/n$, via ordinary Markov
+  applied to the nonnegative-integer $U_{t+1}$ ($\E[U_{t+1}]\le300/n$ by
+  Lemma~\ref{lem:satquad} at $M=10$); no concentration is needed for the
+  very last step.
+\end{lemma}
+
+\section{Proof of the two-opinion theorem}\label{sec:proof-main}
+
+\begin{lemma}[Stages 2b+2c combined]\label{lem:sat2b2c}
+  \lean{ThreeMajority.ne_univ_iff_pos_dissent, ThreeMajority.saturation_2b2c}
+  \leanok
+  \uses{lem:stage2b, lem:stage2c}
+  Two rounds, from $U_t\le500\log n$ to \emph{exactly} $U=0$, with total
+  failure probability $\le\exp(-\log n)+300/n$, by chaining
+  Lemma~\ref{lem:stage2b} then Lemma~\ref{lem:stage2c} via
+  $\mathrm{expList}$-conditioning.
+\end{lemma}
+
+\begin{lemma}[All three saturation stages combined]\label{lem:sat2a2b2c}
+  \lean{ThreeMajority.saturation_2a2b2c}
+  \leanok
+  \uses{lem:stage2a, lem:sat2b2c}
+  $T_{2a}(n)+2$ rounds, from $U_t\le n/4$ to exactly $U=0$, with total
+  failure probability $\le T_{2a}(n)\cdot n^{-2} + \exp(-\log n) + 300/n$.
+\end{lemma}
+
+\begin{theorem}[Main failure bound, raw form]\label{lem:mainfail}
+  \lean{ThreeMajority.majority3_consensus_fail_le}
+  \leanok
+  \uses{lem:phase1, lem:sat2a2b2c}
+  For $\log n\ge30$ and $|I_0|\ge\tfrac35n$: over $10+(T_{2a}(n)+2)$
+  rounds,
+  \[
+    \Pr[I_T\ne V] \;\le\; 10e^{-n/10^7}
+      + \bigl(T_{2a}(n)\,n^{-2} + e^{-\log n} + 300/n\bigr),
+  \]
+  by gluing Lemma~\ref{lem:phase1} (growth) to
+  Lemma~\ref{lem:sat2a2b2c} (saturation), exactly as the push protocol's
+  \texttt{prNotAllInformed\_le} glues its own two phases.
+\end{theorem}
+
+\begin{theorem}[Clean numeric bound]\label{lem:mainfailclean}
+  \lean{ThreeMajority.hfloor4_of_hbig, ThreeMajority.majority3_consensus_fail_le_clean}
+  \leanok
+  \uses{lem:mainfail, lem:exppow}
+  Under the same hypotheses, the four error terms of
+  Theorem~\ref{lem:mainfail} are each bounded by $O(1/n)$ using
+  Lemma~\ref{lem:exppow} (to show $n$ dominates the relevant polynomials in
+  $\log n$ once $\log n\ge30$), giving the single clean bound
+  $\Pr[I_T\ne V] \le 500/n$.
+\end{theorem}
+
+With $T = 10+(T_{2a}(n)+2)$, Theorem~\ref{thm:main}
+(\texttt{majority3\_consensus\_whp}) follows from
+Theorem~\ref{lem:mainfailclean} by
+$\Pr[I_T=V] = 1-\Pr[I_T\ne V] \ge 1-500/n$.
+
+\section{\texorpdfstring{3-Majority from any configuration in $O(n^{3/4}\log^{7/8} n)$ rounds}{3-Majority from any configuration}}\label{sec:bcekmn-any-start}
+
+This section formalizes the upper bound for 3-Majority with any number of colours of
+Berenbrink, Clementi, Elsässer, Kling, Mallmann-Trenn and Natale, \emph{Ignore or comply? On
+breaking symmetry in consensus} (PODC 2017) \cite{BCEKMN17}: Theorem~4 of arXiv:1702.04921 (v1),
+with the comparison framework of its Section~2 and its Lemmas~2 to~4
+(\href{../../FORMALIZATION_DIFFERENCES.md#6-3-majority-from-any-configuration-anystart-roadmap-maj-6-b}{differences
+from the paper}).
+
+\textbf{The second phase.} The proof of Theorem~4 applies Theorem~3.1 of Becchetti, Clementi,
+Natale, Pasquale and Trevisan \cite{BCNPT16}, which is not part of \cite{BCEKMN17}.
+Definition~\ref{def:as-phase2} states that result, Theorem~\ref{thm:as-main} takes it as a
+hypothesis, exactly as the paper's proof uses it, and Section~\ref{sec:bcnpt16-many-opinions}
+(roadmap MAJ-12~(a)) proves it (Theorem~\ref{thm:mo-phase2}), so that
+Theorem~\ref{thm:as-main-unconditional}, Theorem~4 of \cite{BCEKMN17}, has no hypothesis.
+
+\subsection{Model and majorization}
+
+Agents $V=\{0,\dots,n-1\}$ hold colours in a finite set $\Sigma$; a configuration is a map
+$c\colon V\to\Sigma$, with $c_a$ agents of colour $a$ and $\kappa(c)=|\{a : c_a>0\}|$ remaining
+colours. Consensus is $\kappa(c)\le1$.
+
+\begin{definition}[3-Majority and Voter with any number of colours]\label{def:as-model}
+\lean{ThreeMajority.majColour,ThreeMajority.stepCol,ThreeMajority.runCol,ThreeMajority.voterStep,ThreeMajority.voterRun,ThreeMajority.colourCount,ThreeMajority.numColours}\leanok
+\uses{def:round}
+In a round of 3-Majority every agent draws an ordered sample triple $(s_1,s_2,s_3)$ uniformly
+with replacement (Definition~\ref{def:round}); if $s_2$ and $s_3$ have the same colour it adopts
+that colour, otherwise the colour of $s_1$. This is the only definition of the round with colours:
+at colours $[k]$ it is the 3-majority round of Definition~\ref{def:step}. In a round of Voter every agent adopts the colour of
+one uniformly random agent (itself included).
+\end{definition}
+
+The paper breaks a three-way tie by a uniformly random sample; since the samples are i.i.d.,
+taking the first one gives the same law (Lemma~\ref{lem:as-alpha}).
+
+\begin{lemma}[Two colours]\label{lem:as-bool}
+\lean{ThreeMajority.stepCol_bool,ThreeMajority.stepCol_comp}\leanok\uses{def:as-model,def:binary-step}
+With colours $\{0,1\}$, a round of 3-Majority is the step of Definition~\ref{def:binary-step}.
+Renaming the colours by an injective map commutes with a round.
+\end{lemma}
+\begin{proof}\leanok
+Case analysis on the colours of the three samples; the rule only compares colours.
+\end{proof}
+
+\begin{definition}[Majorization, Schur-convex observables]\label{def:as-majorization}
+\lean{ThreeMajority.Majorizes,ThreeMajority.countVec,ThreeMajority.SchurConvex}\leanok
+\uses{def:as-model}
+For $x,y\in\R^\Sigma$, $x\succeq y$ if $\sum x=\sum y$ and every sum of $y$ over a set
+$S\subseteq\Sigma$ is at most a sum of $x$ over a set of the same size (equivalently, for every $j$
+the $j$ largest entries of $y$ sum to at most the $j$ largest entries of $x$). An observable $\varphi$
+of configurations is Schur-convex if $(c_a)_a\succeq(c'_a)_a$ implies $\varphi(c')\le\varphi(c)$.
+\end{definition}
+
+\begin{lemma}[Majorization and colours]\label{lem:as-colours}
+\lean{ThreeMajority.numColours_le_of_majorizes,ThreeMajority.schurConvex_numColours_le}\leanok
+\uses{def:as-majorization}
+If $(c_a)_a\succeq(c'_a)_a$ then $\kappa(c)\le\kappa(c')$. Hence the indicator of
+$\kappa(c)\le\kappa$ is Schur-convex.
+\end{lemma}
+\begin{proof}\leanok
+The colours of $c'$ carry all $n$ agents, so a set of $\kappa(c')$ colours carries all agents of $c$.
+\end{proof}
+
+\subsection{Comparison of anonymous consensus processes}
+
+\begin{definition}[AC-processes and dominance, Definitions~1 and~2]\label{def:as-ac}
+\lean{ThreeMajority.acKernel,ThreeMajority.Dominates}\leanok\uses{def:as-majorization}
+An anonymous consensus process with process function $\alpha$ moves from $c$ by letting every
+agent draw its new colour independently from the probability vector $\alpha(c)$. The process
+$\alpha$ dominates $\alpha'$ if $c\succeq c'$ implies $\alpha(c)\succeq\alpha'(c')$.
+\end{definition}
+
+\begin{proposition}[Proposition~1, Rinott]\label{prop:as-rinott}
+\lean{ThreeMajority.multinomial_schurConvex,ThreeMajority.expect_le_of_transfer,ThreeMajority.expect_le_of_partial_sums,ThreeMajority.expect_le_of_majorizes}\leanok
+\uses{def:as-majorization}
+If $p\succeq q$ are probability vectors on $\Sigma$ and $\varphi$ is Schur-convex, the
+expectation of $\varphi$ when the $n$ agents draw their colours i.i.d.\ from $q$ is at most the
+expectation when they draw from $p$.
+\end{proposition}
+\begin{proof}\leanok
+The paper cites this result without proof. For one Robin Hood transfer between colours $a$ and
+$b$, the expectation, as a function of the mass $\theta$ of $a$ (with $a$ and $b$ sharing a fixed
+total $s$), is nondecreasing on $[s/2,s]$: its derivative is a sum over agents, and swapping $a$
+and $b$ for all agents and then for one agent pairs its terms into products of two factors with
+the same sign. A chain of transfers (the Hardy--Littlewood--P\'olya construction) leads from $p$
+to $q$ when $q$ is sorted and the partial sums of $p$ dominate those of $q$; sorting and
+relabelling the colours, under which Schur-convex observables are invariant, reduce the general
+case to this one.
+\end{proof}
+
+\begin{theorem}[Theorem~2, distributional form]\label{thm:as-comparison}
+\lean{ThreeMajority.ac_comparison,ThreeMajority.ac_numColours}\leanok
+\uses{def:as-ac,prop:as-rinott,lem:as-colours}
+If $\alpha$ dominates $\alpha'$ and $c\succeq c'$, then for every Schur-convex $\varphi$ and every
+$T$, $\E_{c'}[\varphi(P'_T)]\le\E_c[\varphi(P_T)]$. In particular, from the same configuration,
+the dominating process has at most $\kappa$ colours at time $T$ with at least the probability of
+the dominated one.
+\end{theorem}
+\begin{proof}\leanok
+Induction on $T$. With $u_T$, $v_T$ the expectations at time $T$ for the dominated and the
+dominating process, $w(y)=\max\{u_T(z):z\preceq y\}$ is Schur-convex and $u_T\le w\le v_T$ on
+comparable configurations, so Proposition~\ref{prop:as-rinott} applied to $w$ gives the step
+from $T$ to $T+1$. The second statement is the case of the indicator of
+Lemma~\ref{lem:as-colours}. The paper's coupling (Lemma~1, from Strassen's theorem) is not
+needed.
+\end{proof}
+
+\subsection{3-Majority is at least as fast as Voter}
+
+\begin{lemma}[Equations~(1) and~(2)]\label{lem:as-alpha}
+\lean{ThreeMajority.alpha3M,ThreeMajority.alphaVoter,ThreeMajority.alphaVoter_weight,ThreeMajority.alpha3M_weight,ThreeMajority.apply_ofStep_stepCol,ThreeMajority.apply_ofStep_voterStep}\leanok
+\uses{def:as-model,def:as-ac}
+Both processes are AC-processes. With $x=c/n$, Voter has $\alpha^V_a(c)=x_a$ and 3-Majority has
+$\alpha^{3M}_a(c)=x_a(1+x_a-\|x\|_2^2)$.
+\end{lemma}
+\begin{proof}\leanok
+The agents' samples are independent. For 3-Majority,
+$[\mathrm{maj}=a]=[x_2=a][x_3=a]+[x_1=a]-[x_2=x_3][x_1=a]$, and the number of pairs of agents of
+equal colour is $\sum_b c_b^2$.
+\end{proof}
+
+\begin{lemma}[Lemma~2]\label{lem:as-vs-voter}
+\lean{ThreeMajority.dominates_alpha3M_alphaVoter,ThreeMajority.voter_le_threeMaj}\leanok
+\uses{lem:as-alpha,thm:as-comparison}
+3-Majority dominates Voter. Hence, from the same configuration, after $T$ rounds 3-Majority has
+at most $\kappa$ colours with at least the probability that Voter has.
+\end{lemma}
+\begin{proof}\leanok
+For a set $S$ of the largest entries of $x$, $\|x\|_2^2\sum_S x\le\sum_S x^2$, since
+$\sum_{i\in S}\sum_j x_ix_j(x_i-x_j)\ge0$; this gives $\alpha^{3M}(c)\succeq\alpha^V(c)$, and with
+$c\succeq c'$ also $\alpha^{3M}(c)\succeq\alpha^V(c')$. Conclude with
+Theorem~\ref{thm:as-comparison}.
+\end{proof}
+
+\subsection{The Voter bound}
+
+\begin{lemma}[Lemma~4 and Equation~(6), duality]\label{lem:as-dual}
+\lean{ThreeMajority.walkStep,ThreeMajority.numColours_voterRun_le,ThreeMajority.voter_dual}\leanok
+\uses{def:as-model}
+Let coalescing random walks start on all $n$ nodes of the complete graph with self-loops. After
+$T$ rounds, Voter has more than $k$ colours with at most the probability that more than $k$
+walks remain.
+\end{lemma}
+\begin{proof}\leanok
+Pathwise, the colours of Voter after rounds $y_1,\dots,y_T$ are colours of the nodes occupied
+by the walks moved by $y_T,\dots,y_1$; the rounds are i.i.d., so reversing their order does not
+change the law. The paper proves an equality under a coupling and uses only this inequality.
+\end{proof}
+
+\begin{lemma}[Equation~(7) and the expected number of walks]\label{lem:as-walks}
+\lean{ThreeMajority.walk_drift,ThreeMajority.walk_drift_paper,ThreeMajority.walk_expect_le}\leanok
+\uses{lem:as-dual}
+If $X_t$ walks remain, $\E[X_{t+1}\mid X_t=x]\le x-x(x-1)/(3n)$ for every $x$, hence
+$\le x-x^2/(10n)$ for $x\ge2$ (Equation~(7)). From any set of walks, $\E X_t\le1+3n/t$ for
+$t\ge1$.
+\end{lemma}
+\begin{proof}\leanok
+$\E[X_{t+1}\mid X_t=x]=n(1-(1-1/n)^x)$, the expected number of occupied cells when $x$ balls go
+into $n$ cells; bound $(1-1/n)^x$ by the Bonferroni inequality of degree~3. The map
+$x\mapsto x-x(x-1)/(3n)$ is concave and nondecreasing on $[0,n+1]$, so its tangent-line bound and
+induction on $t$ give $\E X_t\le1+3n/t$. This replaces the paper's variable drift argument
+for $\E[T^k_C]\le20n/k$.
+\end{proof}
+
+\begin{lemma}[Lemma~3]\label{lem:as-voter-whp}
+\lean{ThreeMajority.voter_reduce_whp}\leanok\uses{lem:as-walks}
+For $n\ge2$, $k\ge1$ and $T\ge24(n/k)\log n$, from any configuration Voter has more than $k$
+colours after $T$ rounds with probability at most $1/n$.
+\end{lemma}
+\begin{proof}\leanok
+Blocks of $\lceil6n/k\rceil$ rounds: by Markov's inequality on $X-1$ (the walks never vanish),
+each block leaves more than $k$ walks with probability at most $1/2$, from any start. Restart
+over $\lfloor T/\lceil6n/k\rceil\rfloor\ge\log_2 n$ blocks (for $k<n$; for $k\ge n$ there is
+nothing to prove) and use Lemma~\ref{lem:as-dual}.
+\end{proof}
+
+\subsection{The main theorem}
+
+\begin{lemma}[Phase~1]\label{lem:as-phase1}
+\lean{ThreeMajority.threeMaj_reduce_whp}\leanok\uses{lem:as-vs-voter,lem:as-voter-whp}
+For $n\ge2$, $k\ge1$ and $T\ge24(n/k)\log n$, from any configuration 3-Majority has more than
+$k$ colours after $T$ rounds with probability at most $1/n$.
+\end{lemma}
+\begin{proof}\leanok
+Lemma~\ref{lem:as-vs-voter} and Lemma~\ref{lem:as-voter-whp}.
+\end{proof}
+
+\begin{definition}[Phase~2: the cited result]\label{def:as-phase2}
+\lean{ThreeMajority.Bcnpt16Phase2}\leanok\uses{def:as-model}
+For $\varepsilon>0$, $\mathrm{Phase2}(\varepsilon)$ is the proposition (Theorem~3.1 of
+\cite{BCNPT16}, Theorem~8 of \cite{BCEKMN17}): there are $C,N$ such that for $n\ge N$, from any
+configuration with colours in $\{0,\dots,n-1\}$ and $k\le n^{1/3-\varepsilon}$ colours,
+3-Majority has not reached consensus after any
+$T\ge C(k^2\sqrt{\log n}+k\log n)(k+\log n)$ rounds with probability at most $1/n$.
+This proposition is a hypothesis of Theorem~\ref{thm:as-main}; Theorem~\ref{thm:mo-phase2}
+proves it for every $\varepsilon>0$ (Section~\ref{sec:bcnpt16-many-opinions}). The cited paper's
+``w.h.p.''\ is $1-O(n^{-\lambda})$ for some $\lambda>0$, which gives the form $1/n$ by repeating
+the phase a constant number of times; the proof of Theorem~\ref{thm:mo-phase2} gives the form
+$1/n$ directly.
+\end{definition}
+
+\begin{lemma}[The asymptotics of Theorem~4]\label{lem:as-asymptotics}
+\lean{ThreeMajority.phase1Colours,ThreeMajority.anyStart_asymptotics}\leanok
+For every $A\ge0$ there are $C,N$ such that for $n\ge N$ and
+$k=\lfloor n^{1/4}\log^{1/8}n\rfloor$: $n\ge2$, $1\le k\le n^{1/3-1/24}$, and
+$24(n/k)\log n+1+A(k^2\sqrt{\log n}+k\log n)(k+\log n)\le Cn^{3/4}\log^{7/8}n$.
+\end{lemma}
+\begin{proof}\leanok
+From $\log y\le y^{1/4}$ and $\log^{1/8}y\le y^{1/24}$ for $y$ large.
+\end{proof}
+
+\begin{theorem}[Theorem~4 from Phase~2]\label{thm:as-main}
+\lean{ThreeMajority.threeMaj_anyStart_consensus}\leanok
+\uses{lem:as-phase1,def:as-phase2,lem:as-asymptotics}
+Assume $\mathrm{Phase2}(1/24)$. There are $C,N$ such that for $n\ge N$, from any configuration
+with colours in $\{0,\dots,n-1\}$, 3-Majority has not reached consensus after any
+$T\ge Cn^{3/4}\log^{7/8}n$ rounds with probability at most $2/n$.
+\end{theorem}
+\begin{proof}\leanok
+Let $k=\lfloor n^{1/4}\log^{1/8}n\rfloor$ and $T_1=\lceil24(n/k)\log n\rceil$. After $T_1$ rounds,
+more than $k$ colours remain with probability at most $1/n$ (Lemma~\ref{lem:as-phase1});
+otherwise the current configuration has at most $k\le n^{1/3-1/24}$ colours, and
+$\mathrm{Phase2}(1/24)$ bounds the failure of the remaining $T-T_1$ rounds by $1/n$.
+Lemma~\ref{lem:as-asymptotics} fits both phases in $Cn^{3/4}\log^{7/8}n$ rounds. The choice
+$k=n^{1/4}\log^{1/8}n$ (the paper's Appendix~A.7 takes $k=n^{1/4}$, which gives
+$O(n^{3/4}\log n)$ rounds for Phase~1) balances the two phases and gives the bound as stated.
+\end{proof}
+
+\begin{theorem}[Theorem~4]\label{thm:as-main-unconditional}
+\lean{ThreeMajority.threeMaj_anyStart_consensus_unconditional}\leanok
+\uses{thm:as-main,thm:mo-phase2}
+There are $C,N$ such that for $n\ge N$, from any configuration with colours in
+$\{0,\dots,n-1\}$, 3-Majority has not reached consensus after any $T\ge Cn^{3/4}\log^{7/8}n$
+rounds with probability at most $2/n$.
+\end{theorem}
+\begin{proof}\leanok
+Theorem~\ref{thm:as-main}, whose hypothesis $\mathrm{Phase2}(1/24)$ is
+Theorem~\ref{thm:mo-phase2} for $\varepsilon=1/24$.
+\end{proof}
+
+\section{3-Majority with many opinions}\label{sec:bcnpt16-many-opinions}
+
+This section formalizes the adversary-free case of Becchetti, Clementi, Natale, Pasquale and
+Trevisan, \emph{Stabilizing consensus with many opinions} (SODA 2016) \cite{BCNPT16}: its
+Theorem~3.1, with its Lemmas~2.1 and~3.2 to~3.5 and Lemma~B.1, in the numbering of
+arXiv:1508.06782 (v1). The
+\href{../../FORMALIZATION_DIFFERENCES.md#7-3-majority-with-many-opinions-manyopinions-roadmap-maj-12-a}{differences
+from the paper} are listed in the repository. Theorem~3.1 is the proposition $\mathrm{Phase2}(\varepsilon)$ of
+Definition~\ref{def:as-phase2} (Theorem~\ref{thm:mo-phase2}), so it makes Theorem~4 of
+\cite{BCEKMN17} unconditional (Theorem~\ref{thm:as-main-unconditional}).
+
+The process is the 3-Majority of Definition~\ref{def:as-model}, whose rule is, pointwise, the rule
+of the paper (three samples uniform with repetition; on three different colours, the first one),
+with colours in $\{0,\dots,n-1\}$. We write $c_a$ for the support of colour $a$, $C'_a$ for its
+support after one round, $j$ or $k$ for the number of colours, and $m=16\sqrt{jn\log n}$. Where
+the paper assumes $j\le n^{1/3-\varepsilon}$, the statements below assume $Cj^3\log n\le n$ for a
+constant $C$, which is what the proofs use; it holds for $j\le n^{1/3-\varepsilon}$ and $n$
+large. The proofs follow the paper's, with the deviations noted in each proof; none affects the
+paper's results.
+
+\subsection{One round}
+
+\begin{lemma}[Lemma~2.1]\label{lem:mo-expect}
+\lean{ThreeMajority.numColours_eq_card_image,ThreeMajority.colourCount_eq_card_filter,ThreeMajority.stepCol_apply,ThreeMajority.adoptInd,ThreeMajority.colourCount_stepCol_eq_sum,ThreeMajority.avg_colourCount_stepCol,ThreeMajority.avg_colourCount_stepCol_le}\leanok
+\uses{def:as-model}
+For any finite set of colours, any configuration $c$ and any colour $a$,
+\[
+  \E[C'_a]=c_a\Bigl(1+\frac{c_a}{n}-\sum_b\frac{c_b^2}{n^2}\Bigr)
+  \le c_a\Bigl(1+\frac{c_a}{n}-\frac{1}{\kappa(c)}\Bigr).
+\]
+\end{lemma}
+\begin{proof}\leanok
+$C'_a$ is the sum over the agents of independent indicators of adopting $a$, each with mean
+$x_a(1+x_a-\|x\|_2^2)$ for $x=c/n$ (as in Lemma~\ref{lem:as-alpha}). The inequality is the
+Cauchy--Schwarz bound $\sum_b c_b^2\ge n^2/\kappa(c)$.
+\end{proof}
+
+\begin{lemma}[One-round tails and anti-concentration]\label{lem:mo-tails}
+\lean{ThreeMajority.avg_colourCount_stepCol_ge,ThreeMajority.avg_colourCount_stepCol_le_tail,Dynamics.avg_pz_zero_one,ThreeMajority.avg_abs_colourCount_stepCol_sub_ge,ThreeMajority.sum_variance_adoptInd_ge}\leanok
+\uses{lem:mo-expect,lem:chernoff,lem:indep}
+Let $\sigma_a^2$ be the sum of the variances of the agents' indicators of adopting $a$.
+\begin{enumerate}
+  \item If $\E[C'_a]\le\mu<k$, then $\Pr(C'_a\ge k)\le\exp(-(k-\mu)^2/(k+\mu))$; if
+    $0<k<\mu\le\E[C'_a]$, then $\Pr(C'_a\le k)\le\exp(-(\mu-k)^2/(2\mu))$.
+  \item If $\sigma_a^2\ge1$, then $\E|C'_a-\theta|\ge(9/256)\,\sigma_a$ for every $\theta\in\R$.
+  \item If $c$ has $j\ge2$ colours, all with more than $n/j-nu$ agents, where $u\ge0$ and
+    $ju\le1/250$, then $\sigma_a^2\ge n/(4j)$ for every colour $a$ of $c$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}\leanok
+(1) The Chernoff bounds of Section~\ref{sec:chernoff} for a sum of independent indicators.
+(2) If $|\E[C'_a]-\theta|\ge\sigma_a/4$, this is Jensen's inequality. Otherwise, by the
+Paley--Zygmund inequality (from the second and fourth moments of a sum of independent centred
+$\{0,1\}$-coordinates) the centred sum $S$ satisfies $\sigma_a^2\le4S^2$ with probability at least
+$9/64$, and there $|C'_a-\theta|\ge\sigma_a/2-\sigma_a/4$. (3) The adoption probability $p$ of
+Lemma~\ref{lem:mo-expect} lies between $(1-1/250)^2/j$ and $(1/2+1/250)(1+1/250)$, and
+$\sigma_a^2=np(1-p)$.
+\end{proof}
+
+\subsection{Hitting times under a drift}
+
+\begin{lemma}[Lemma~3.2, finite horizon]\label{lem:mo-drift}
+\lean{ThreeMajority.hitProb_additive_drift}\leanok
+Let $K$ be a Markov kernel on a finite set, $I$ a set with $K(x,I)=1$ for $x\in I$, $B$ a target
+set with hitting time $\tau$, and $f$ a real function. Let $\beta,\eta\ge0$, and assume that
+$f(x)\le M$ for $x\in I$ and that, for $x\in I\setminus B$, $f(x)\le\beta$,
+$\E[f(X_1)\mid X_0=x]\ge f(x)+\lambda$ and $\Pr(f(X_1)>\beta\mid X_0=x)\le\eta$. Then for every
+$a\in I$ with $f(a)\ge0$ and every $t$, $\lambda t\Pr_a(\tau>t)\le\beta+M\eta t$.
+\end{lemma}
+\begin{proof}\leanok
+Let $X'$ be the chain stopped at $B$. Summing the drift over the steps before $\tau$,
+$\E_a[f(X'_t)]\ge f(a)+\lambda\E_a[\min(t,\tau)]\ge\lambda t\Pr_a(\tau>t)$. By a union bound over
+the steps, $f(X'_t)>\beta$ with probability at most $\eta t$, and $f\le M$, so
+$\E_a[f(X'_t)]\le\beta+M\eta t$. The paper bounds $\E[\tau]$ by optional stopping, under a
+hypothesis on the overshoot at time $\tau$ (Lemma~B.1); the finite horizon and the one-step
+overshoot bound avoid both.
+\end{proof}
+
+\begin{lemma}[Hit, then absorb]\label{lem:mo-strong-markov}
+\lean{ThreeMajority.hitProb_mul_le_event}\leanok
+Let $P$ be an absorbing set for $K$. If from every state of $B$ the chain is in $P$ after $s$
+steps with probability at least $q$, then from every state $a$ it is in $P$ at time $t+s$ with
+probability at least $q\Pr_a(\tau\le t)$.
+\end{lemma}
+\begin{proof}\leanok
+The strong Markov property at $\tau$, proved by induction on $t$ without stopping times: from a
+state of $B$, the hypothesis and absorption; otherwise, condition on the first step.
+\end{proof}
+
+\subsection{Symmetry breaking}
+
+\begin{definition}[Broken symmetry]\label{def:mo-broken}
+\lean{ThreeMajority.BrokenSymmetry,ThreeMajority.brokenSymmetry_iff}\leanok
+\uses{def:as-model}
+A configuration $x$ has broken symmetry for $j$ colours if $\kappa(x)<j$, or $\kappa(x)\le j$ and
+some colour has between $1$ and $n/j-16\sqrt{jn\log n}$ agents.
+\end{definition}
+
+The paper's threshold is $n/j-\sqrt{jn\log n}$; the factor $16$ is needed in
+Lemma~\ref{lem:mo-stage1}. The death of a colour also breaks the symmetry (the paper's minimum
+is over the initial colours, so a dead colour has support $0$).
+
+\begin{lemma}[Equation~(3)]\label{lem:mo-min-drift}
+\lean{ThreeMajority.min_count_drift}\leanok
+\uses{lem:mo-expect,lem:mo-tails}
+There are $\delta>0$ and $C$ such that, for every configuration $x$ with $j=\kappa(x)\ge2$
+colours, $Cj^3\log n\le n$ and every colour of $x$ above $n/j-m$ agents, the smallest support
+among the colours of $x$ (a colour that dies counting $0$) decreases in expectation by at least
+$\delta\sqrt n/(j\sqrt j)$ in one round.
+\end{lemma}
+\begin{proof}\leanok
+Take $\delta=1/500$, $C=1024$ and $w=\sqrt{n/j}$. If the smallest support $c_{\min}$ is at most
+$n/j-w/250$, Lemma~\ref{lem:mo-expect} for a smallest colour, with $c_{\min}\ge n/(2j)$
+(Equation~(5)), gives the drift. Otherwise all colours are above $n/j-w/250$. The supports sum to
+$n$, so the smallest new support is at most $n/j-\frac1{2j}\sum_a|C'_a-n/j|$, and
+$\E|C'_a-n/j|\ge(9/256)\sigma_a\ge(9/512)w$ by Lemma~\ref{lem:mo-tails}; hence the expected
+smallest new support is at most $n/j-9w/1024<c_{\min}-w/1000$. The paper argues in this case with
+the Central Limit Theorem and negative association instead.
+\end{proof}
+
+\begin{lemma}[Equation~(6) and Lemma~B.1, one step]\label{lem:mo-overshoot}
+\lean{ThreeMajority.min_count_overshoot}\leanok
+\uses{lem:mo-expect,lem:mo-tails}
+There is $C$ such that, under the hypotheses of Lemma~\ref{lem:mo-min-drift}, one round puts some
+colour of $x$ below $n/j-64\sqrt{jn\log n}$ agents with probability at most $1/n^2$.
+\end{lemma}
+\begin{proof}\leanok
+Take $C=2^{14}$. Every support is at most $n/j+(j-1)m$, so by Lemma~\ref{lem:mo-expect} every
+colour of $x$ has $\E[C'_a]\ge n/j-2m$. The Chernoff lower tail at $n/j-4m$
+(Lemma~\ref{lem:mo-tails}) and a union bound over the at most $n$ colours give $1/n^2$. The paper
+bounds the overshoot at the hitting time instead (Lemma~B.1), with a factorization that treats
+the smallest support as a Markov chain; the one-step form does not need that factorization.
+\end{proof}
+
+\begin{lemma}[Lemma~3.3, symmetry breaking]\label{lem:mo-breaking}
+\lean{ThreeMajority.symmetry_breaking,ThreeMajority.breakPotential}\leanok
+\uses{def:mo-broken,lem:mo-drift,lem:mo-min-drift,lem:mo-overshoot}
+There is $C$ such that, from every configuration $c$ with $j\ge2$ colours and $Cj^3\log n\le n$,
+3-Majority reaches broken symmetry for $j$ colours within any $t\ge Cj^2\sqrt{\log n}$ rounds with
+probability at least $1/2$.
+\end{lemma}
+\begin{proof}\leanok
+Lemma~\ref{lem:mo-drift} with $I=\{\kappa\le j\}$, $B$ the configurations with broken symmetry,
+$f=n/j$ minus the smallest support among the $j$ colours (the paper's $Y_t$),
+$\lambda=\delta\sqrt n/(j\sqrt j)$ (Lemma~\ref{lem:mo-min-drift}), $\beta=64\sqrt{jn\log n}$ and
+$\eta=1/n^2$ (Lemma~\ref{lem:mo-overshoot}), and $M=n/j$. For $t\ge Cj^2\sqrt{\log n}$ (the proof
+takes $C=145\,409$), $\lambda t\ge4\beta$ and $M\eta t\le\lambda t/4$, so $\Pr(\tau>t)\le1/2$.
+
+The paper states the conclusion at the fixed time $t$, while its proof bounds the hitting time,
+which is what is stated here; Theorem~3.1 then uses the strong Markov property at the hitting time
+(Lemma~\ref{lem:mo-strong-markov}). The statement includes the standing hypothesis
+$j^3\log n=O(n)$ of the paper's Lemmas~3.4 and~3.5 (without it the threshold
+$n/j-\sqrt{jn\log n}$ can be negative). Lemma~3.2 gives
+$\E[\tau]\le(2\alpha/\varepsilon)j^2\sqrt{\log n}$, of the same order as the paper's
+$j^2\sqrt{\log n}$.
+\end{proof}
+
+\subsection{Dropping}
+
+\begin{lemma}[Lemma~3.4, dropping stage~1]\label{lem:mo-stage1}
+\lean{ThreeMajority.dropping_stage1,ThreeMajority.stage1Level,ThreeMajority.stage1_step}\leanok
+\uses{lem:mo-expect,lem:mo-tails}
+There is $C$ such that, for $j\ge2$ with $Cj^3\log n\le n$, from every configuration with at most
+$j$ colours and every colour $a$ with at most $n/j-16\sqrt{jn\log n}$ agents, at every time $t$
+with $Cj\log n\le t\le n$ colour $a$ has more than $Cj^2\log n$ agents with probability at most
+$1/n$.
+\end{lemma}
+\begin{proof}\leanok
+Take $C=240$. As in Appendix~B of the paper, the gap $n/j-c_a$ grows by a factor $1+1/(4j)$ per
+round until $c_a\le n/(2j)$, and then $c_a$ shrinks by a factor $1-1/(4j)$ per round down to a
+floor. Here both stages are one moving level,
+$\max\{n/j-m(1+1/(4j))^s,\ (n/(2j))(1-1/(4j))^{s-s_A},\ K\}$ at round $s$, with
+$K=\min\{240j^2\log n,n/(2j)\}$ and $s_A=\lceil5j\log n\rceil$. By Lemma~\ref{lem:mo-expect} and
+the Chernoff upper tail (Lemma~\ref{lem:mo-tails}), $c_a$ exceeds the level of the next round
+with probability at most $1/n^2$; after $s_A+\lceil4j\log n\rceil\le240j\log n$ rounds the level
+is $K$, and a union bound over the $t\le n$ rounds gives $1/n$.
+
+The threshold and the floor differ from the paper's. At the paper's threshold
+$n/j-\sqrt{jn\log n}$, and again near its floor $j^2\log n$, the one-round bound of its
+Equation~(7) is about $n^{-1/12}$, and the union bound over the rounds is larger than $1$ for large
+$j$ (for instance $j\ge20n^{1/10}$, which $j\le n^{1/3-\varepsilon}$ allows). The threshold $16\sqrt{jn\log n}$,
+which Lemma~\ref{lem:mo-breaking} reaches within the same $O(j^2\sqrt{\log n})$ rounds, and the
+floor $240j^2\log n$ make each round fail with probability at most $1/n^2$.
+\end{proof}
+
+\begin{lemma}[Lemma~3.5, dropping stage~2]\label{lem:mo-stage2}
+\lean{ThreeMajority.dropping_stage2,ThreeMajority.avg_min_colourCount_stepCol_le,ThreeMajority.expList_min_colourCount_le}\leanok
+\uses{lem:mo-expect,lem:mo-tails}
+There is $C$ such that, for $j\ge2$ with $Cj^3\log n\le n$, from every configuration with at most
+$j$ colours and every colour $a$ with at most $n/(2j)$ agents, colour $a$ has died after any
+$t\ge Cj\log n$ rounds with probability at least $1/2$.
+\end{lemma}
+\begin{proof}\leanok
+Take $C=1024$. As in the paper's outline, with the potential $\psi=\min\{c_a,n/(2j)\}$:
+Lemma~\ref{lem:mo-expect} gives $\E[\psi']\le(1-1/(2j))\psi+(n/(4j^2))[c_a>n/(2j)]$, and by the
+Chernoff upper tail $c_a$ escapes above $n/(2j)$ with probability at most $1/n^4$ per round.
+Hence $\E[\psi_s]\le(1-1/(2j))^s\,n/(2j)+(n/(4j^2))\,n^{-4}s^2$, which is at most $1/2$ at
+$s=\lceil2j\log n\rceil$, and Markov's inequality gives $\Pr(c_a\ge1)\le1/2$. Later times follow
+since a dead colour stays dead.
+\end{proof}
+
+\subsection{Consensus}
+
+\begin{lemma}[One phase]\label{lem:mo-phase}
+\lean{ThreeMajority.phase_colour_dies}\leanok
+\uses{lem:mo-breaking,lem:mo-stage1,lem:mo-stage2,lem:mo-strong-markov}
+There is $C$ such that, from every configuration with $j\ge2$ colours and $Cj^3\log n\le n$,
+after any $t\ge C(j^2\sqrt{\log n}+j\log n)$ rounds fewer than $j$ colours remain with probability
+at least $1/5$.
+\end{lemma}
+\begin{proof}\leanok
+From a configuration with broken symmetry, either fewer than $j$ colours remain, or a colour has
+at most $n/j-16\sqrt{jn\log n}$ agents; then Lemma~\ref{lem:mo-stage1} brings it to at most
+$240j^2\log n\le n/(2j)$ agents except with probability $1/n$, and Lemma~\ref{lem:mo-stage2} kills
+it with probability at least $1/2$: in total at least $\frac12(1-\frac1n)\ge\frac25$. Fewer than
+$j$ colours is absorbing, so Lemma~\ref{lem:mo-strong-markov} at the hitting time of broken
+symmetry and Lemma~\ref{lem:mo-breaking} give $\frac12\cdot\frac25=\frac15$ (the proof takes
+$C=293\,349$). The paper's proof uses the probability $1/4$; with the failure probability of
+Lemma~3.4 included it is slightly smaller, and any positive constant suffices.
+\end{proof}
+
+\begin{lemma}[Amplification over phases]\label{lem:mo-phases}
+\lean{ThreeMajority.consensus_of_phases}\leanok
+\uses{def:as-model}
+If from every configuration with between $2$ and $k$ colours a phase of $L$ rounds removes a
+colour with probability at least $p\le1$, then from every configuration with at most $k$ colours
+consensus fails after $M$ phases with probability at most $(1-p/2)^M2^k$.
+\end{lemma}
+\begin{proof}\leanok
+The potential equal to $2^{\kappa}$ without consensus and to $0$ at consensus: colours never
+increase, and with probability at least $p$ one of them disappears, so over one phase its
+expectation is multiplied by at most $(1-p)+p/2=1-p/2$. This makes precise the paper's
+``standard probabilistic arguments''.
+\end{proof}
+
+\begin{theorem}[Theorem~3.1, for $Ck^3\log n\le n$]\label{thm:mo-main}
+\lean{ThreeMajority.consensus_many_opinions,ThreeMajority.expList_not_consensus_le}\leanok
+\uses{lem:mo-phase,lem:mo-phases}
+There is $C$ such that, from every configuration with $k$ colours and $Ck^3\log n\le n$,
+3-Majority has not reached consensus after any $T\ge C(k^2\sqrt{\log n}+k\log n)(k+\log n)$
+rounds with probability at most $1/n$.
+\end{theorem}
+\begin{proof}\leanok
+Phases of $L=\lceil C_1(k^2\sqrt{\log n}+k\log n)\rceil$ rounds, with $C_1$ the constant of
+Lemma~\ref{lem:mo-phase}, which applies to every configuration with $2\le j\le k$ colours. By
+Lemma~\ref{lem:mo-phases} with $p=1/5$ and $M=10(k+\lceil\log n\rceil)$ phases, consensus fails
+after $ML$ rounds with probability at most $(9/10)^M2^k\le1/n$, and consensus is absorbing. The
+proof takes $C=15(C_1+1)=4\,400\,250$.
+\end{proof}
+
+\begin{theorem}[Theorem~3.1]\label{thm:mo-phase2}
+\lean{ThreeMajority.bcnpt16Phase2_iff,ThreeMajority.bcnpt16Phase2_of_pos}\leanok
+\uses{thm:mo-main,def:as-phase2}
+For every $\varepsilon>0$, $\mathrm{Phase2}(\varepsilon)$ holds: there are $C,N$ such that for
+$n\ge N$, from every configuration with colours in $\{0,\dots,n-1\}$ and $k\le n^{1/3-\varepsilon}$
+colours, 3-Majority has not reached consensus after any
+$T\ge C(k^2\sqrt{\log n}+k\log n)(k+\log n)$ rounds with probability at most $1/n$.
+\end{theorem}
+\begin{proof}\leanok
+Theorem~\ref{thm:mo-main} with the same $C$: $k^3\le n^{1-3\varepsilon}$ and
+$|C|\log n\le n^{3\varepsilon}$ for $n\ge N$, so $Ck^3\log n\le n$.
+\end{proof}
+
+With $\varepsilon=1/24$, Theorem~\ref{thm:mo-phase2} is the hypothesis of
+Theorem~\ref{thm:as-main}, which gives Theorem~\ref{thm:as-main-unconditional}.
+
+\section{The Lean library \texttt{ThreeMajority}}\label{sec:lean}
+
+Sections~\ref{sec:binary-model} to~\ref{sec:bcnpt16-many-opinions} are fully formalized (no
+\texttt{sorry}) in the library \texttt{ThreeMajority} of this package (namespace
+\texttt{ThreeMajority}). File structure (dependency order):
+\texttt{Prob.lean} (Section~\ref{sec:prelim}: aliases of the finite-uniform
+\texttt{avg}/\texttt{expList} machinery of the shared \texttt{dynamics}
+library, including the independence toolkit \texttt{avg\_prod\_pi} and
+friends), \texttt{Model.lean}
+(Section~\ref{sec:binary-model}), \texttt{Bounds.lean} (Section~\ref{sec:ineq}),
+the shared \texttt{Dynamics/Chernoff.lean} (Section~\ref{sec:chernoff}),
+\texttt{OneRound.lean}
+(Section~\ref{sec:map}), \texttt{Growth.lean} (Section~\ref{sec:growth}),
+\texttt{Saturation.lean} (Section~\ref{sec:saturation}), \texttt{Main.lean}
+(Section~\ref{sec:proof-main} and the main theorem). The files
+\texttt{AnyStartModel}, \texttt{AnyStartMajorization}, \texttt{AnyStartRinott},
+\texttt{AnyStartComparison}, \texttt{AnyStartVsVoter}, \texttt{AnyStartVoter},
+\texttt{AnyStartAsymptotics} and \texttt{AnyStartMain} formalize
+Section~\ref{sec:bcekmn-any-start}, on the shared finite \texttt{Distribution} and
+\texttt{Kernel} layer of \texttt{dynamics}; the files \texttt{ManyOpinionsExpect},
+\texttt{ManyOpinionsDrift}, \texttt{ManyOpinionsTails},
+\texttt{ManyOpinionsBreaking}, \texttt{ManyOpinionsDropping} and \texttt{ManyOpinionsMain}
+formalize Section~\ref{sec:bcnpt16-many-opinions}, with the moment bounds of
+\texttt{Moments} in \texttt{dynamics}. Design constraint
+preserved from the push-protocol development (library \texttt{RumorSpread} of the
+\texttt{epidemics} package): no measure theory, no
+\texttt{PMF}/\texttt{ENNReal}, no Mathlib \texttt{ProbabilityTheory}
+kernels: everything is finite sums, plus \texttt{Real.exp}/\texttt{Real.log}
+where the Chernoff bound genuinely needs them (structurally central here,
+unlike the push protocol, where \texttt{Real.exp} appears only in a numeric
+side lemma).
+
+\begin{thebibliography}{9}
+\bibitem{DGMSS11} B.~Doerr, L.A.~Goldberg, L.~Minder, T.~Sauerwald,
+C.~Scheideler. \emph{Stabilizing consensus with the power of two choices}.
+SPAA 2011.
+\bibitem{BCNPS15} L.~Becchetti, A.~Clementi, E.~Natale, F.~Pasquale,
+R.~Silvestri. \emph{Plurality consensus in the gossip model}. SODA 2015.
+\bibitem{BCEKMN17} P.~Berenbrink, A.~Clementi, R.~Elsässer, P.~Kling,
+F.~Mallmann-Trenn, E.~Natale. \emph{Ignore or comply? On breaking symmetry in consensus}.
+PODC 2017. arXiv:1702.04921.
+\bibitem{BCNPT16} L.~Becchetti, A.~Clementi, E.~Natale, F.~Pasquale, L.~Trevisan.
+\emph{Stabilizing consensus with many opinions}. SODA 2016. arXiv:1508.06782.
+\end{thebibliography}

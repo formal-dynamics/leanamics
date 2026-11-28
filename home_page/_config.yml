@@ -1,0 +1,12 @@
+title: Leanamics
+description: Lean 4 formalizations of opinion dynamics and related distributed processes
+baseurl: "/leanamics"
+url: "(link withheld for review)"
+twitter_username:
+github_username: "(withheld for review)"
+repository: "(withheld for review)"
+
+remote_theme: pages-themes/cayman@v0.2.0
+plugins:
+  - jekyll-remote-theme
+  - jekyll-github-metadata

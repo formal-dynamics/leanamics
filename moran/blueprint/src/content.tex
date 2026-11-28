@@ -1,0 +1,322 @@
+\begin{abstract}
+We formalize the Birth--death Moran process on a finite graph and the ``if'' direction of the
+isothermal theorem of Lieberman, Hauert and Nowak (2005): on a connected regular graph, a
+mutant population of size $k$ with fitness $r\neq 1$ takes over the whole population with
+probability $(1-r^{-k})/(1-r^{-n})$, and with probability $k/n$ when $r=1$. The complete graph
+gives Moran's formula (Moran, \emph{The survival of a mutant gene under selection}, J.\ Austral.\
+Math.\ Soc.\ 1, 1959). As in the voter project, eventual probabilities are suprema of
+increasing finite-time probabilities; no path-space measure is used.
+\end{abstract}
+
+\section{The model}\label{sec:lhn-isothermal}
+This section and the three following ones formalize the ``if'' direction of the isothermal
+theorem of Lieberman, Hauert and Nowak, \emph{Evolutionary dynamics on graphs} (Nature 2005),
+with Moran's formula (1959) on the complete graph; the main theorem is in the section on fixation
+probabilities.
+\begin{definition}[Birth--death Moran kernel]\label{def:moran}
+\lean{Moran.Config,Moran.mutants,Moran.fitness,Moran.totalFitness,Moran.target,Moran.pairDist,Moran.moranKernel}\leanok
+Mutants have fitness $r>0$ and residents fitness $1$. A step chooses a parent $u$ with
+probability proportional to its fitness and an offspring position $w$ uniformly among the
+neighbours of $u$ (or $w=u$ if $u$ is isolated); the individual at $w$ is replaced by a copy
+of the parent.
+\end{definition}
+\begin{lemma}[The kernel is well defined]\label{lem:well-defined}
+\lean{Moran.target_nonneg,Moran.target_sum_one,Moran.totalFitness_pos,Moran.pair_weight_nonneg,Moran.pair_weight_sum_one}\leanok\uses{def:moran}
+The weights of (parent, offspring position) pairs are nonnegative and sum to one.
+\end{lemma}
+\begin{proof}\leanok
+Sum over the offspring position first: each parent's placement weights sum to one.
+The remaining sum of fitnesses over the total fitness is one.
+\end{proof}
+
+\section{Invariance on regular graphs}
+\begin{lemma}[Birth mass is $r$ times death mass]\label{lem:birth-death}
+\lean{Moran.orientedCut,Moran.orientedCut_symm,Moran.birthMass,Moran.deathMass,Moran.typed_mass,Moran.birth_eq_r_death}\leanok\uses{lem:well-defined}
+On a $d$-regular graph, the probability that a step adds a mutant equals $r$ times the
+probability that it removes one: both are proportional to the number of edges between the two
+types, counted from either side.
+\end{lemma}
+\begin{proof}\leanok
+For $d>0$ both masses are the oriented cut divided by $Fd$, weighted by the parent's fitness;
+the cut is symmetric under swapping endpoints. For $d=0$ both masses vanish.
+\end{proof}
+\begin{theorem}[Invariant potentials]\label{thm:invariance}
+\lean{Moran.apply_affine,Moran.moran_potential_invariant,Moran.moran_mutants_invariant}\leanok\uses{lem:birth-death}
+On a regular graph, $(1/r)^{\#\text{mutants}}$ is preserved in expectation by one step; when
+$r=1$, so is the number of mutants.
+\end{theorem}
+\begin{proof}\leanok
+A step changes the number of mutants by $\pm1$ or not at all, so its expectation is affine in
+the birth and death masses, and these cancel by the previous lemma.
+\end{proof}
+
+\section{Absorption on connected graphs}
+\begin{theorem}[Fixation or extinction]\label{thm:absorption}
+\lean{Moran.unfixed,Moran.moran_constant,Moran.unfixed_step,Moran.unfixed_access,Moran.moran_unfixed_tendsto}\leanok\uses{lem:well-defined}
+On a connected graph, the probability that neither type has taken over tends to zero.
+\end{theorem}
+\begin{proof}\leanok
+Constant configurations are absorbing. From a mixed configuration, a mutant adjacent to a
+resident (which exists by connectivity) reproduces onto it with positive probability; by
+induction on the number of residents, fixation is reachable. Apply the shared finite-chain
+absorption theorem.
+\end{proof}
+
+\section{Fixation probabilities}
+\begin{lemma}[Fixation from an invariant]\label{lem:fixation-limit}
+\lean{Moran.allMutant,Moran.fixation,Moran.iterate_allMutant,Dynamics.nonConsensus_bool,Dynamics.Kernel.iterate_nonConsensus_bool,Moran.fixation_eq_of_invariant}\leanok
+Let an observable be invariant in expectation, equal to $1$ on the all-mutant and to $0$ on the
+all-resident configuration. If the all-mutant configuration is absorbing and the probability
+that neither type has taken over tends to zero, the observable is the fixation probability.
+\end{lemma}
+\begin{proof}\leanok
+This is the finite-horizon optional stopping theorem of the shared \texttt{dynamics} package
+(\texttt{Dynamics.Kernel.iSup\_event\_of\_invariant}, roadmap FND-4) with the two constant
+configurations as targets: the fixation and unfixed indicators are the corresponding events.
+\end{proof}
+\begin{theorem}[Isothermal theorem]\label{thm:isothermal}
+\lean{Moran.moranPsi,Moran.moranPsi_invariant,Moran.moranPsi_all,Moran.moranPsi_none,Moran.isothermal}\leanok\uses{thm:invariance,thm:absorption,lem:fixation-limit}
+On a connected regular graph with $r\neq1$, the fixation probability from $k$ mutants is
+$(1-r^{-k})/(1-r^{-n})$.
+\end{theorem}
+\begin{proof}\leanok
+Apply the previous lemma to $\psi=(1-(1/r)^{\#\text{mutants}})/(1-(1/r)^n)$, invariant by the
+invariance theorem and equal to $1$ and $0$ on the two constant configurations; the
+absorption theorem gives the vanishing survival probability.
+\end{proof}
+\begin{theorem}[Neutral case]\label{thm:neutral}
+\lean{Moran.neutralPsi,Moran.neutralPsi_invariant,Moran.neutralPsi_all,Moran.neutralPsi_none,Moran.isothermal_neutral}\leanok\uses{thm:invariance,thm:absorption,lem:fixation-limit}
+On a connected regular graph with $r=1$, the fixation probability is $k/n$.
+\end{theorem}
+\begin{proof}\leanok
+The same argument with $\psi=\#\text{mutants}/n$.
+\end{proof}
+\begin{theorem}[Moran's formula]\label{thm:moran}
+\lean{Moran.moran_formula}\leanok\uses{thm:isothermal}
+On the complete graph, the fixation probability from $k$ mutants is $(1-r^{-k})/(1-r^{-n})$.
+\end{theorem}
+\begin{proof}\leanok
+The complete graph is connected and $(n-1)$-regular.
+\end{proof}
+Only this direction is formalized. For the converse, Galanis, Göbel, Goldberg, Lapinskas and
+Richerby (Proposition~12) give an evolutionary graph that is not isothermal and has Moran's
+fixation probability.
+
+\section{Push versus pull on arbitrary graphs}\label{sec:ars-push-pull}
+On the complete graph the neutral push and pull voter processes coincide; on an irregular graph
+they fix a mutant set with different probabilities, weighted by $1/\deg$ and by $\deg$
+respectively. In population genetics this is the difference between Birth--death and
+death--Birth updating. Antal, Redner and Sood, \emph{Evolutionary dynamics on
+degree-heterogeneous graphs} (Phys.\ Rev.\ Lett.\ 96, 2006), obtain these weights from
+quantities conserved by the neutral dynamics (their results with selection use a mean-field
+approximation); here they are proved formally, on every connected graph.
+\begin{definition}[Death--Birth kernel]\label{def:pull}
+\lean{Moran.pullWeight,Moran.pullDist,Moran.pullKernel,Moran.pull_weight_nonneg,Moran.pull_weight_sum_one}\leanok\uses{def:moran}
+In one pull (death--Birth) step, a uniformly random vertex $u$ adopts the type of a uniformly
+random neighbour $w$ (an isolated vertex keeps its type), so the pair $(u,w)$ has weight
+$\frac1n\cdot\frac1{\deg u}$ for $w\sim u$. The neutral push (Birth--death) process is the
+Moran kernel with $r=1$.
+\end{definition}
+\begin{definition}[Reproductive values]\label{def:repro}
+\lean{Moran.pushValue,Moran.pullValue}\leanok
+For a configuration with mutant set $S$, $\Phi_{\mathrm{push}}(S)=\sum_{v\in S}1/\deg v$ and
+$\Phi_{\mathrm{pull}}(S)=\sum_{v\in S}\deg v$.
+\end{definition}
+\begin{theorem}[Reproductive values are invariant]\label{thm:pushpull-invariance}
+\lean{Moran.pushValue_update,Moran.pullValue_update,Moran.push_increment,Moran.pull_increment,Moran.sum_swap_neg,Moran.push_value_invariant,Moran.pull_value_invariant}\leanok\uses{def:pull,def:repro}
+On every finite graph, $\Phi_{\mathrm{push}}$ is invariant in expectation under neutral push and
+$\Phi_{\mathrm{pull}}$ is invariant in expectation under pull.
+\end{theorem}
+\begin{proof}\leanok
+Write $x_v\in\{0,1\}$ for the type of $v$. Under push, the pair (parent $u$, target $w\sim u$)
+has weight $\frac1n\frac1{\deg u}$ and changes $\Phi_{\mathrm{push}}$ by $(x_u-x_w)/\deg w$, so
+the expected change is $\frac1n\sum_{u\sim w}(x_u-x_w)/(\deg u\deg w)$. Under pull, $u$ copies
+$w\sim u$ with weight $\frac1n\frac1{\deg u}$ and changes $\Phi_{\mathrm{pull}}$ by
+$(x_w-x_u)\deg u$, so the expected change is $\frac1n\sum_{u\sim w}(x_w-x_u)$. Both sums are
+over ordered adjacent pairs of an antisymmetric function, hence vanish.
+\end{proof}
+\begin{theorem}[Fixation or extinction under pull]\label{thm:pull-absorption}
+\lean{Moran.pull_constant,Moran.pull_unfixed_step,Moran.pull_move_weight_pos,Moran.pull_unfixed_access,Moran.pull_allMutant_step,Moran.pull_unfixed_tendsto}\leanok\uses{def:pull}
+On a connected graph, the probability that the pull process has not reached a constant
+configuration after $t$ steps tends to $0$.
+\end{theorem}
+\begin{proof}\leanok
+As for push: constant configurations are absorbing, and from any other configuration a resident
+adjacent to a mutant copies it with positive probability, so the number of mutants reaches $n$
+with positive probability; the shared absorption theorem concludes.
+\end{proof}
+\begin{theorem}[Push and pull fixation]\label{thm:pushpull}
+\lean{Moran.pushRatio_invariant,Moran.pullRatio_invariant,Moran.pushValue_false,Moran.pullValue_false,Moran.pushValue_total_pos,Moran.pullValue_total_pos,Moran.push_fixation,Moran.pull_fixation}\leanok\uses{thm:pushpull-invariance,thm:absorption,thm:pull-absorption,lem:fixation-limit}
+On a connected graph with at least two vertices, the fixation probability of a mutant set $S$
+is $\sum_{v\in S}\frac1{\deg v}\big/\sum_{v\in V}\frac1{\deg v}$ under neutral push and
+$\sum_{v\in S}\deg v/(2|E|)$ under pull.
+\end{theorem}
+\begin{proof}\leanok
+Apply the fixation-limit lemma to the normalized reproductive values, which are invariant and
+equal to $1$ and $0$ on the two constant configurations; the denominators are positive because
+every degree is at least $1$.
+\end{proof}
+
+\section{Moran chains on counts}\label{sec:moran-counts}
+Population genetics follows the number $k$ of mutants. In Moran's model (1958) the reproducing
+and the dying individual are drawn independently and uniformly, possibly the same one; on the
+complete graph $K_n$ the death--Birth kernel draws two distinct vertices, since a simple graph has
+no self-loops. A lumping (the same chain on counts) and the same jump chain are defined in the
+shared library (\texttt{Dynamics.Kernel.Lumps}, \texttt{Dynamics.Kernel.SameJumpChain}).
+\begin{definition}[Neutral Moran chains on counts]\label{def:moran-counts}
+\lean{Moran.countDown,Moran.countUp,Moran.moveDist,Moran.birthDeath,Moran.birthDeath_expect,Moran.moranCountKernel,Moran.pullCountKernel,Moran.absorbedWalk,Moran.mutantCount}\leanok
+A symmetric birth--death chain on $\{0,\dots,n\}$ moves from $k$ to $k-1$ and to $k+1$ with
+probability $q(k)$ each. Moran's chain has $q(k)=k(n-k)/n^2$, the chain without self-loops
+$q(k)=k(n-k)/(n(n-1))$, and the absorbed walk $q(k)=1/2$ for $0<k<n$ and $q(0)=q(n)=0$.
+\end{definition}
+\begin{theorem}[Death--Birth on $K_n$ is a Moran chain on counts]\label{thm:pull-lumps}
+\lean{Moran.target_top_of_ne,Moran.pullDist_top_prob,Moran.mutantCount_update,Moran.pullKernel_top_lumps}\leanok\uses{def:pull,def:moran-counts}
+Under the death--Birth kernel on the complete graph, the number of mutants is the chain without
+self-loops: from every configuration with $k$ mutants, one step leads to $k+1$ and to $k-1$
+mutants with probability $k(n-k)/(n(n-1))$ each.
+\end{theorem}
+\begin{proof}\leanok
+The updating vertex $u$ and the copied vertex $w$ form a uniformly random ordered pair of
+distinct vertices. The number of mutants increases iff $u$ is a resident and $w$ a mutant,
+$(n-k)k$ of the $n(n-1)$ pairs, decreases iff $u$ is a mutant and $w$ a resident, and stays
+otherwise.
+\end{proof}
+\begin{theorem}[Same jump chain]\label{thm:moran-jump}
+\lean{Moran.birthDeath_weight_of_ne,Moran.birthDeath_sameJumpChain,Moran.moranCountKernel_sameJumpChain,Moran.absorbedWalk_jump,Moran.pullCountKernel_jump}\leanok\uses{def:moran-counts}
+Moran's chain and the chain without self-loops have the same jump chain: the walk that moves up or
+down by one with probability $1/2$ each until it is absorbed at $0$ or $n$.
+\end{theorem}
+\begin{proof}\leanok
+Off the diagonal, the rows of Moran's chain are $(n-1)/n$ times those of the chain without
+self-loops, and from $0<k<n$ the latter moves to $k-1$ and $k+1$ with equal probabilities.
+\end{proof}
+\begin{theorem}[Fixation on counts]\label{thm:moran-counts-fixation}
+\lean{Moran.birthDeath_prob_self,Moran.allMutant_eq_ite,Moran.pullValue_top,Moran.pullCountKernel_fixation_count,Moran.pullCountKernel_fixation,Moran.moranCountKernel_fixation}\leanok\uses{thm:pull-lumps,thm:moran-jump,thm:pushpull}
+For $n\ge2$, both chains fix from $k$ mutants with probability $k/n$.
+\end{theorem}
+\begin{proof}\leanok
+On the complete graph pull fixation is $(n-1)k/((n-1)n)$; it transfers to the chain without
+self-loops through the lumping, applied to a configuration with $k$ mutants. Kernels with the same
+jump chain have the same absorption probabilities (shared library), which gives Moran's chain.
+\end{proof}
+
+\section{Moran's chain with selection on counts}\label{sec:moran-selection-counts}
+With mutants of fitness $r>0$ and residents of fitness $1$, Moran's model with selection by
+fecundity (1959) draws the reproducing individual with probability proportional to its fitness and
+the dying individual uniformly from the whole population, possibly the same one. On the complete
+graph the Birth--death kernel draws the parent in the same way, but its offspring replaces a
+uniformly random neighbour, that is another vertex.
+\begin{definition}[Birth--death chains on counts]\label{def:selection-counts}
+\lean{Moran.moveDistOf,Moran.birthDeathChain,Moran.birthDeathChain_expect,Moran.birthDeath_eq_birthDeathChain,Moran.birthDeathCountKernel,Moran.moranSelectionCountKernel,Moran.biasedWalk}\leanok\uses{def:moran-counts}
+A birth--death chain on $\{0,\dots,n\}$ moves from $k$ to $k-1$ with probability $d(k)$ and to
+$k+1$ with probability $u(k)$; the symmetric chains are the case $d=u$. With $F_k=rk+n-k$ the
+total fitness, the chain without self-loops has $u(k)=rk(n-k)/(F_k(n-1))$ and
+$d(k)=k(n-k)/(F_k(n-1))$, Moran's chain has $u(k)=rk(n-k)/(F_kn)$ and $d(k)=k(n-k)/(F_kn)$, and
+the biased walk has $u(k)=r/(1+r)$ and $d(k)=1/(1+r)$ for $0<k<n$, and $u=d=0$ at $0$ and $n$.
+\end{definition}
+\begin{theorem}[Birth--death on $K_n$ is a chain on counts]\label{thm:moran-lumps}
+\lean{Moran.totalFitness_eq,Moran.pairDist_top_prob,Moran.moranKernel_top_lumps}\leanok\uses{def:moran,def:selection-counts,thm:pull-lumps}
+Under the Birth--death kernel with fitness $r$ on the complete graph, the number of mutants is the
+chain without self-loops.
+\end{theorem}
+\begin{proof}\leanok
+The parent $u$ is drawn with probability $f(u)/F_k$ and the replaced vertex $w\neq u$ with
+probability $1/(n-1)$. The number of mutants increases iff $u$ is a mutant and $w$ a resident,
+with probability $rk(n-k)/(F_k(n-1))$, decreases iff $u$ is a resident and $w$ a mutant, with
+probability $(n-k)k/(F_k(n-1))$, and stays otherwise.
+\end{proof}
+\begin{theorem}[Same jump chain]\label{thm:selection-jump}
+\lean{Moran.birthDeathChain_weight_of_ne,Moran.birthDeathChain_sameJumpChain,Moran.moranSelectionCountKernel_sameJumpChain,Moran.biasedWalk_jump,Moran.birthDeathCountKernel_jump,Moran.moranSelectionCountKernel_jump}\leanok\uses{def:selection-counts}
+Moran's chain and the chain without self-loops have the same jump chain, the biased walk: until
+it is absorbed at $0$ or $n$, the count moves up with probability $r/(1+r)$ and down with
+probability $1/(1+r)$.
+\end{theorem}
+\begin{proof}\leanok
+Off the diagonal the rows of Moran's chain are $(n-1)/n$ times those of the chain without
+self-loops, and from $0<k<n$ the latter moves up and down with probabilities in the ratio $r:1$.
+\end{proof}
+\begin{theorem}[Moran's formula on counts]\label{thm:selection-fixation}
+\lean{Moran.birthDeathChain_prob_self,Moran.birthDeathCountKernel_fixation_count,Moran.birthDeathCountKernel_fixation,Moran.moranSelectionCountKernel_fixation}\leanok\uses{thm:moran-lumps,thm:selection-jump,thm:moran}
+For $r\neq1$ and $n\ge1$, both chains fix the mutants from $k$ copies with probability
+$(1-r^{-k})/(1-r^{-n})$.
+\end{theorem}
+\begin{proof}\leanok
+Moran's formula on the complete graph transfers to the chain without self-loops through the
+lumping, applied to a configuration with $k$ mutants, and to Moran's chain through the jump chain.
+\end{proof}
+\begin{theorem}[Neutral push and pull]\label{thm:push-pull-regular}
+\lean{Moran.birthDeathCountKernel_one,Moran.moranSelectionCountKernel_one,Moran.moranKernel_top_one_lumps,Moran.target_comm_of_regular,Moran.moranKernel_one_eq_pullKernel}\leanok\uses{thm:moran-lumps,thm:pull-lumps,def:pull}
+For $r=1$ the two chains are the neutral chains of Definition~\ref{def:moran-counts}, so under
+neutral push on $K_n$ the number of mutants is the neutral chain without self-loops, as under
+pull. On every regular graph, neutral push and pull are the same kernel on configurations.
+\end{theorem}
+\begin{proof}\leanok
+With $r=1$ the total fitness is $n$. On a regular graph a vertex places its offspring on a given
+neighbour with the same probability as that neighbour places its offspring on it, so exchanging
+the two vertices of each pair turns push into pull.
+\end{proof}
+
+\section{Exact fixation on the star}\label{sec:broom-rychtar}
+The star with $n$ leaves is Mathlib's \texttt{starGraph} $c$ on $n+1$ vertices: the centre $c$
+is adjacent to every leaf and leaves only to $c$. It is not regular, and it amplifies selection
+(Lieberman, Hauert and Nowak 2005); its exact fixation probability is due to Broom and
+Rycht\'a\v{r} (2008, \S5). Write
+\[ q=\frac{n+r}{r(nr+1)},\qquad \kappa=\frac{nr+1}{r(n+r)}=\frac1{r^2q}. \]
+\begin{definition}[Star potential]\label{def:star-potential}
+\lean{Moran.leafMutants,Moran.starRatio,Moran.starCentreWeight,Moran.starPotential}\leanok
+For a configuration with $i$ mutant leaves, $\Phi=q^i$ if the centre is a resident and
+$\Phi=\kappa q^i$ if it is a mutant.
+\end{definition}
+\begin{theorem}[The star potential is invariant]\label{thm:star-invariance}
+\lean{Moran.star_sum_pairs,Moran.star_edge_cancel,Moran.starPotential_apply,Moran.star_potential_invariant}\leanok\uses{def:moran,def:star-potential}
+For every $r>0$, $\Phi$ is invariant in expectation under one Birth--death step on the star.
+\end{theorem}
+\begin{proof}\leanok
+Only the ordered pairs $(c,\ell)$ and $(\ell,c)$ for a leaf $\ell$ carry weight, namely
+$\mathrm{fit}(c)/(nF)$ and $\mathrm{fit}(\ell)/F$. Along each edge the two contributions cancel:
+if $\ell$ is a mutant and $c$ a resident they give $\frac{q^{i-1}}F\big(\frac{1-q}n+rq(\kappa-1)\big)=0$,
+and if $c$ is a mutant and $\ell$ a resident they give
+$\frac{q^i}F\big(1-\kappa+\frac{r\kappa(q-1)}n\big)=0$; equal types change nothing.
+\end{proof}
+\begin{theorem}[Fixation on the star]\label{thm:star}
+\lean{Moran.star_fixation_eq,Moran.star_fixation,Moran.star_fixation_leaf,Moran.star_fixation_centre,Moran.star_fixation_uniform}\leanok\uses{thm:star-invariance,thm:absorption,lem:fixation-limit}
+For $r\ne1$, the fixation probability from $s$ is $(1-\Phi(s))/(1-\kappa q^n)$. A single mutant
+fixes with probability $(1-q)/(1-\kappa q^n)$ from a leaf, $(1-\kappa)/(1-\kappa q^n)$ from the
+centre, and $(n(1-q)+(1-\kappa))/((n+1)(1-\kappa q^n))$ from a uniformly random vertex.
+\end{theorem}
+\begin{proof}\leanok
+For $r>1$ we have $q\le1$ and $\kappa<1$, so $\kappa q^n\le\Phi\le1$; for $r<1$ all inequalities
+reverse. Hence the normalized potential is $1$ at fixation, $0$ at extinction and in $[0,1]$
+otherwise, and the fixation-limit lemma applies.
+\end{proof}
+\begin{theorem}[The formula of Broom and Rycht\'a\v{r}]\label{thm:star-sum}
+\lean{Moran.star_closed_eq_sum,Moran.star_sum_neutral,Moran.neutral_uniform_fixation,Moran.star_fixation_uniform_sum}\leanok\uses{thm:star,thm:pushpull}
+For every $r>0$, a single mutant at a uniformly random vertex fixes with probability
+\[ \frac{n\cdot\frac{nr}{nr+1}+\frac r{r+n}}{(n+1)\big(1+\frac n{n+r}\sum_{j=1}^{n-1}q^j\big)}. \]
+\end{theorem}
+\begin{proof}\leanok
+For $r\ne1$ and $n\ge1$, sum the geometric series: $1+\frac n{n+r}\sum_{j=1}^{n-1}q^j=
+r^2(1-\kappa q^n)/(r^2-1)$. For $r=1$ both sides are $1/(n+1)$, by push--pull fixation; for
+$n=0$ both are $1$.
+\end{proof}
+\begin{theorem}[The star is an amplifier]\label{thm:star-amplifier}
+\lean{Moran.geom_gap_pos,Moran.star_delta_pos,Moran.star_amplifier_sign,Moran.star_amplifier,Moran.star_amplifier_deleterious}\leanok\uses{thm:star}
+For every $n\ge2$, the fixation probability from a uniformly random vertex is larger than
+Moran's $(1-1/r)/(1-r^{-(n+1)})$ for $r>1$ and smaller for $0<r<1$.
+\end{theorem}
+\begin{proof}\leanok
+Put $s=1/r$ and $t=(1+ns)/(n+s)$, so that $q=st$ and $\kappa=s/t$. The difference has the sign
+of $(1-s)\big(E(1-s^{n+1})-s^{n+1}(1-t^{n-1})\big)$ with $E=s^2(n-1)^2/((n+s)(1+ns))$. By
+Bernoulli, $1-t^{n-1}\le(n-1)(1-t)=(n-1)^2(1-s)/(n+s)$, which reduces the claim to
+$s^{n-1}(1-s)(1+ns)<1-s^{n+1}$. Its slack is $\sum_{k=0}^{n-2}(1-s)(s^k-s^n)$, a nonempty sum of
+positive terms on both sides of $s=1$.
+\end{proof}
+\begin{theorem}[Large stars amplify $r$ to $r^2$]\label{thm:star-limit}
+\lean{Moran.starRatio_le_inv,Moran.star_closed_tendsto,Moran.star_fixation_uniform_tendsto}\leanok\uses{thm:star}
+For $r>1$, the fixation probability from a uniformly random vertex of the star with $n$ leaves
+tends to $1-1/r^2$ as $n\to\infty$.
+\end{theorem}
+\begin{proof}\leanok
+$n(1-q)/(n+1)=\frac n{n+1}\cdot\frac n{n+1/r}\cdot(1-r^{-2})\to1-r^{-2}$,
+$(1-\kappa)/(n+1)\to0$, and $0\le\kappa q^n\le r^{-n}\to0$ because $q\le1/r$ for $n\ge1$.
+\end{proof}
