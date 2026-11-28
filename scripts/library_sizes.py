@@ -181,10 +181,10 @@ def table():
         "do not edit.",
         "% Needs \\usepackage{booktabs,array} and a command \\code for package names.",
         r"\begin{table}[t]",
-        # One line per row on a 16 cm text width: narrower gaps, and the main result wraps if
+        # One line per row on the 14 cm text width of LIPIcs: narrower gaps, and the main result wraps if
         # it is longer than about 55 characters.
         r"\centering\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.1cm}rrr@{}}",
+        r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{8.6cm}rrr@{}}",
         r"\toprule",
         r"Package & Main result & Lines & Theorems & Defs \\",
         r"\midrule",
