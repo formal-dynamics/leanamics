@@ -3,7 +3,7 @@ import Voter.ConductanceTime
 /-! # The phase step for many opinions (BGKM16, Lemma 2.3)
 
 Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, *Bounds on the voter model in dynamic
-networks*, ICALP 2016 (BGKM16). With `ℓ ≥ 2` opinions present and a threshold `θ ≥ ℓ`, after
+networks*, ICALP 2016, numbered as in arXiv:1603.01895v2 (BGKM16). With `ℓ ≥ 2` opinions present and a threshold `θ ≥ ℓ`, after
 `B ≥ 384 vol(V) / (θ d_min φ)` rounds of the lazy voter the number of opinions is at most
 `5θ/6` with probability at least `1/3` (`phase_step`). The argument:
 

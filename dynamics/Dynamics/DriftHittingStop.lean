@@ -13,7 +13,7 @@ the drift theorems of `Dynamics.Drift` apply.
 `one_sub_hitProb_le_of_drift` is the resulting **geometric drift bound**: a potential `V ≥ 0`
 vanishing on `B`, at least `Vmin > 0` off `B`, with `𝔼[V(X_{t+1}) | X_t = a] ≤ ρ V(a)` off `B`,
 gives `P_a(T_B > t) ≤ ρ^t V(a) / Vmin`. It is `multiplicative_drift` (the argument of Lemma 2.4 of
-Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016) for the stopped chain.
+Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2) for the stopped chain.
 -/
 
 namespace Dynamics.Kernel

@@ -1,6 +1,6 @@
 \begin{abstract}
 We formalize the median dynamics of Doerr, Goldberg, Minder, Sauerwald and Scheideler (SPAA
-2011): every node adopts the median of its own value and the values of two random nodes. The
+2011; results are numbered as in the 2009 version, Dagstuhl Seminar Proceedings 09371): every node adopts the median of its own value and the values of two random nodes. The
 median commutes with monotone maps, so thresholding the process at any value gives the binary
 median process, i.e.\ 2-Choices, driven by the same samples. For two values we prove consensus
 from a gap of order $\sqrt{n\log n}$ within $O(\log n)$ rounds with high probability, then
@@ -9,7 +9,7 @@ configuration (Theorem~1 of the paper, without adversary). With an odd number of
 supported values, the middle one wins within $O(\log m+\log\log n)$ rounds (the odd case of
 Theorem~21). On $d$-regular graphs with $\lambda_G\le 3/5-\varepsilon$, two-sample voting
 eliminates a minority of size at most $(\varepsilon/5)n$ within $O(\log n)$ rounds with high
-probability (Theorem~4 of Cooper, Elsässer and Radzik, ICALP 2014), and on every $d$-regular graph
+probability (Theorem~4 of Cooper, Elsässer and Radzik, ICALP 2014, numbered as in arXiv:1404.7479v1), and on every $d$-regular graph
 an initial imbalance $\nu_0\ge K\lambda_G$ suffices, with a failure probability that tends to $0$
 once $\nu_0^2n$ is large compared with $\log\log n$ (their Theorem~2; for very small $\lambda_G$ the formalized
 version states the failure probability in this form). For 2-Choices with any number
@@ -124,7 +124,7 @@ consensus either. Take a union bound over the $m-1$ thresholds above the minimum
 \lean{Median.median_consensus_any}\leanok\uses{thm:binary-any,thm:of-binary}
 There is a constant $C>0$ such that, whenever $\log n\ge C$, from every configuration with values
 in a linear order (any number of distinct values) all nodes agree after $\lceil C\log n\rceil$
-rounds except with probability at most $C/n$. This is Theorem~1 of Doerr et al.\ without the
+rounds except with probability at most $C/n$. This is Theorem~1 of the 2009 version of Doerr et al.\ (Theorem~1.1 of SPAA 2011) without the
 adversary.
 \end{theorem}
 \begin{proof}\leanok
@@ -168,7 +168,7 @@ consensus on \texttt{true}, all nodes hold $v$; conclude with Theorem~\ref{thm:b
 There is a constant $C>0$ such that, whenever $\log n\ge C$: if the nodes hold $2k+1$ distinct
 values, each held by $n/(2k+1)$ nodes, and $C(2k+1)\sqrt{n\log n}\le n$, then the middle value is
 held by all nodes after $\lceil C(\log(2k+1)+\log\log n)\rceil$ rounds with probability at least
-$1-C/n$. This is the deterministic core of the odd case of Theorem~21 of Doerr et al.
+$1-C/n$. This is the deterministic core of the odd case of Theorem~21 of the 2009 version of Doerr et al.\ (Theorem~4.1 of SPAA 2011).
 \end{theorem}
 \begin{proof}\leanok
 Both margins around the middle value equal $n/(2k+1)\ge C_0\sqrt{n\log n}$, and

@@ -23,7 +23,7 @@ opinions*, SODA 2016, arXiv:1508.06782 (BCNPT16 below): from any configuration w
 `bcnpt16Phase2_of_pos` is Theorem 3.1 as stated in the paper: it proves the hypothesis
 `Bcnpt16Phase2 ε` of roadmap MAJ-6 (b), for every `ε > 0`, without changing it. Hence
 `threeMaj_anyStart_consensus_unconditional`: Theorem 4 of Berenbrink, Clementi, Elsässer, Kling,
-Mallmann-Trenn, Natale (PODC 2017) without hypothesis.
+Mallmann-Trenn, Natale (PODC 2017, numbered as in arXiv:1702.04921v1) without hypothesis.
 -/
 
 namespace ThreeMajority
@@ -500,7 +500,7 @@ theorem bcnpt16Phase2_of_pos {ε : ℝ} (hε : 0 < ε) : Bcnpt16Phase2 ε := by
         rw [← Real.rpow_add hnpos]
         simp
 
-/-- **Theorem 4** of Berenbrink, Clementi, Elsässer, Kling, Mallmann-Trenn, Natale (PODC 2017),
+/-- **Theorem 4** of Berenbrink, Clementi, Elsässer, Kling, Mallmann-Trenn, Natale (PODC 2017, numbered as in arXiv:1702.04921v1),
 without hypothesis: from any configuration of colours in `[n]`, 3-Majority reaches consensus within
 any `T ≥ C n^{3/4} log^{7/8} n` rounds with probability at least `1 − 2/n`, for `n ≥ N`
 (`threeMaj_anyStart_consensus` with its Phase 2 hypothesis discharged by Theorem 3.1 of BCNPT16

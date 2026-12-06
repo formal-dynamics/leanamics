@@ -37,7 +37,7 @@ namespace Undecided
 open Finset Dynamics
 
 /-- **UND-1: the majority phase of the binary undecided-state dynamics** (Survey Thm 28;
-Clementi et al., MFCS 2018, Theorem 3.2; for a bias of order `n` and no undecided nodes, SODA
+Clementi et al., MFCS 2018, numbered as in arXiv:1707.05135v3, Theorem 3.2; for a bias of order `n` and no undecided nodes, SODA
 2015 Theorem 11 with `k = 2`). There is a constant `C > 0` such that, for every `n` with
 `log n ≥ C` and every configuration `x` of `n` nodes in which the `a`-nodes outnumber the
 `b`-nodes by at least `C √(n log n)`, all nodes hold `a` after `⌈C log n⌉` rounds with
@@ -53,7 +53,7 @@ theorem majority_whp : ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, C ≤ Real.log n →
   have : 2 / (n : ℝ) ≤ 10000 / n := div_le_div_of_nonneg_right (by norm_num) hn0.le
   linarith
 
-/-- **UND-1, either opinion** (Survey Thm 28; Clementi et al., MFCS 2018, Theorem 3.2, without
+/-- **UND-1, either opinion** (Survey Thm 28; Clementi et al., MFCS 2018, numbered as in arXiv:1707.05135v3, Theorem 3.2, without
 naming the majority). There is a constant `C > 0` such that, for every `n` with `log n ≥ C` and
 every configuration `x` of `n` nodes (any number of undecided nodes) in which the numbers of
 `a`- and `b`-nodes differ by at least `C √(n log n)`, all nodes hold the initial majority
@@ -79,7 +79,7 @@ theorem majority_whp_abs : ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, C ≤ Real.log n 
     rw [abs_of_nonpos (by linarith), neg_sub] at hx
     linarith [prob_b_ge hL x hx]
 
-/-- **SODA 2015, Theorem 11 for two colours.** Let `α > 0`. There is a constant `C > 0`
+/-- **SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 11 for two colours.** Let `α > 0`. There is a constant `C > 0`
 (depending on `α`) such that, for every `n` with `log n ≥ C` and every configuration `x` of `n`
 nodes without undecided nodes (`q⁽⁰⁾ = 0`, as in the paper) in which `count a ≥ (1 + α) count b`,
 all nodes hold `a` after `⌈C log n⌉` rounds with probability at least `1 - C / n`. (For two

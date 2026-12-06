@@ -40,7 +40,7 @@ open Finset
 variable {α : Type*} [Fintype α]
 
 /-- **Drift lemma, time-dependent form** (Lemma 2.2 of Berenbrink, Giakkoupis, Kermarrec,
-Mallmann-Trenn, ICALP 2016). Let `Ψ ≥ 0`. Suppose that for every step `t < T`, the kernel `K t`
+Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2). Let `Ψ ≥ 0`. Suppose that for every step `t < T`, the kernel `K t`
 lowers `Ψ` in expectation by at least `c t / Ψ x` from every state `x` with `Ψ x > 0`, and keeps
 `Ψ` at zero from every state with `Ψ x = 0`. If `∑_{t < T} c t ≥ 4 Ψ(x₀)²`, then started at `x₀`
 the chain has `Ψ = 0` (is absorbed) at time `T` with probability at least `1/2`. -/
@@ -85,7 +85,7 @@ theorem drift_absorption_seq (K : ℕ → Dynamics.Kernel α) (Ψ : α → ℝ) 
   rw [ind_eq_zero_eq Ψ hΨ, iterateSeq_one_sub]
   linarith
 
-/-- **Drift lemma** (Lemma 2.2 of Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016,
+/-- **Drift lemma** (Lemma 2.2 of Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2,
 for a single kernel). Let `Ψ ≥ 0` satisfy `𝔼[Ψ_{t+1} | X_t = x] ≤ Ψ x - c / Ψ x` whenever
 `Ψ x > 0`, and let the states with `Ψ = 0` be absorbing for `Ψ`. Then the chain started at `x₀`
 is absorbed by every time `T` with `c T ≥ 4 Ψ(x₀)²`, with probability at least `1/2`. -/
@@ -102,7 +102,7 @@ theorem drift_absorption (K : Dynamics.Kernel α) (Ψ : α → ℝ) {c : ℝ} (h
   linarith
 
 /-- **Multiplicative drift, time-dependent form** (the argument of Lemma 2.4 of Berenbrink,
-Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016). Let `Ψ ≥ 0`, with every nonzero value at
+Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2). Let `Ψ ≥ 0`, with every nonzero value at
 least `Ψmin > 0`. If for every step `t < T` the kernel `K t` satisfies
 `𝔼[Ψ_{t+1} | X_t = x] ≤ (1 - δ t) Ψ x` from every state `x` (absorbed ones included), then the
 chain started at `x₀` still has `Ψ > 0` at time `T` with probability at most
@@ -132,7 +132,7 @@ theorem multiplicative_drift_seq (K : ℕ → Dynamics.Kernel α) (Ψ : α → �
     _ = (∏ t ∈ range T, (1 - δ t)) * Ψ x₀ / Ψmin := by rw [div_eq_inv_mul]
 
 /-- **Multiplicative drift** (the argument of Lemma 2.4 of Berenbrink, Giakkoupis, Kermarrec,
-Mallmann-Trenn, ICALP 2016, for a single kernel). Let `Ψ ≥ 0`, with every nonzero value at least
+Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2, for a single kernel). Let `Ψ ≥ 0`, with every nonzero value at least
 `Ψmin > 0`, and `𝔼[Ψ_{t+1} | X_t = x] ≤ (1 - δ) Ψ x` from every state. Then the chain started at
 `x₀` is not absorbed at time `T` with probability at most `(1 - δ)^T Ψ(x₀) / Ψmin`. -/
 theorem multiplicative_drift (K : Dynamics.Kernel α) (Ψ : α → ℝ) {δ Ψmin : ℝ}

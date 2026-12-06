@@ -3,7 +3,7 @@ import Voter.ConductanceMany
 /-! # Helpers for the `O(n log n / φ²)` bound (BGKM16, Lemma 2.4)
 
 Helpers for Part 2 of Theorem 1.1 of Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn,
-*Bounds on the voter model in dynamic networks*, ICALP 2016 (BGKM16):
+*Bounds on the voter model in dynamic networks*, ICALP 2016, numbered as in arXiv:1603.01895v2 (BGKM16):
 
 * `prod_one_sub_le`: `∏_{t < T} (1 - φ_t² / (32 n)) ≤ 1/n³` once `∑_{t < T} φ_t² ≥ 96 n ln n`
   (the core's `Dynamics.prod_one_sub_le_exp_neg_sum`, then `exp_neg_rate_le`);

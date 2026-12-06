@@ -11,8 +11,8 @@ The package has two libraries:
 * `ThreeMajority`: two opinions from a `3/5` majority, with its own elementary proof
   ([below](#two-opinions-from-a-35-majority-library-threemajority)); with any number of colours,
   the comparison of 3-Majority with the Voter model and the `O(n^{3/4} log^{7/8} n)` bound of
-  Berenbrink et al. (PODC 2017), see [below](#3-majority-from-any-configuration-roadmap-maj-6-b),
-  and the result it uses for few colours, Theorem 3.1 of Becchetti et al. (SODA 2016): from
+  Berenbrink et al. (PODC 2017, numbered as in arXiv:1702.04921v1), see [below](#3-majority-from-any-configuration-roadmap-maj-6-b),
+  and the result it uses for few colours, Theorem 3.1 of Becchetti et al. (SODA 2016, numbered as in arXiv:1508.06782v1): from
   `k ≤ n^{1/3−ε}` colours, consensus within `O((k² √log n + k log n)(k + log n))` rounds w.h.p.;
   see [below](#3-majority-with-many-opinions-roadmap-maj-12-a). Together they give the
   `O(n^{3/4} log^{7/8} n)` bound without hypothesis.
@@ -199,7 +199,7 @@ paper's proof uses it. That result is formalized in this package too
 | Equation (7); `E[X_t] ≤ 1 + 3n/t` in place of the variable drift theorem | `walk_drift_paper`, `walk_drift`, `walk_expect_le` |
 | Lemma 3: at most `k` colours after `24 (n/k) log n` rounds w.p. `≥ 1 − 1/n` | `voter_reduce_whp` |
 | Phase 1 of Theorem 4, the same bound for 3-Majority | `threeMaj_reduce_whp` |
-| Theorem 8 (Theorem 3.1 of the SODA 2016 paper), proved in the [next section](#3-majority-with-many-opinions-roadmap-maj-12-a) | `Bcnpt16Phase2`, `bcnpt16Phase2_of_pos` |
+| Theorem 8 (Theorem 3.1 of the SODA 2016, numbered as in arXiv:1508.06782v1, paper), proved in the [next section](#3-majority-with-many-opinions-roadmap-maj-12-a) | `Bcnpt16Phase2`, `bcnpt16Phase2_of_pos` |
 | Theorem 4 from Phase 2 (the bridge) | `threeMaj_anyStart_consensus`, `anyStart_asymptotics` |
 | Theorem 4: consensus fails after `T ≥ C n^{3/4} log^{7/8} n` rounds w.p. `≤ 2/n` | `threeMaj_anyStart_consensus_unconditional` |
 

@@ -38,7 +38,7 @@ contraction of `4S + q` (`PluralityStages`), assembled in `PluralityAssembly`.
 namespace Undecided.Plurality
 open Finset Dynamics
 
-/-- **UND-3: plurality consensus of the undecided-state dynamics** (SODA 2015, Theorem 11).
+/-- **UND-3: plurality consensus of the undecided-state dynamics** (SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 11).
 Let `α > 0`. There is a constant `C > 0` (depending on `α`) such that, for every `n` with
 `log n ≥ C`, every number of colours `k` with `C k ≤ (n / log n)^{1/3}`, every configuration `x`
 of `n` nodes with `k` colours and no undecided nodes, and every colour `m` such that

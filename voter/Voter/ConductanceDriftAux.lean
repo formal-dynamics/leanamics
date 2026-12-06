@@ -4,7 +4,7 @@ import Voter.ConductanceIndep
 /-! # Ingredients of the potential drop (proof of Lemma 2.1 of BGKM16)
 
 Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, *Bounds on the voter model in dynamic
-networks*, ICALP 2016 (BGKM16). Fix a two-opinion configuration `s`, an opinion `b` and its class
+networks*, ICALP 2016, numbered as in arXiv:1603.01895v2 (BGKM16). Fix a two-opinion configuration `s`, an opinion `b` and its class
 `S = {u | s u = b}` of volume `P`. In one round of the lazy voter with neighbour choices `r`, the
 new volume of opinion `b` is `P + ∑ u, X_u (r u)` with `X_u a = d_u (1[s a = b] - 1[s u = b])`
 (`vol_class_step`). The proof of Lemma 2.1 replaces `X_u` for `u ∉ S` by

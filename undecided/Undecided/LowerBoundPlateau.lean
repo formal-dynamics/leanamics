@@ -1,6 +1,6 @@
 import Undecided.LowerBoundRound
 
-/-! # The `Ω(md(c))` lower bound (UND-3): the plateau (SODA 2015, Lemma 7)
+/-! # The `Ω(md(c))` lower bound (UND-3): the plateau (SODA 2015, numbered as in arXiv:1407.2565v2, Lemma 7)
 
 [BCNPS15, Lemma 7] ("Plateau"): let `k ≤ ε (n / log n)^{1/4}`. If at some round
 `|q - n/2| ≤ 2γ² n / md(c̄)` and `c_m ≤ γ n / md(c̄)`, then the plurality stays below

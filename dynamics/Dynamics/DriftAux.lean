@@ -6,7 +6,7 @@ import Dynamics.DriftSeq
 Pointwise facts about a nonnegative potential `Ψ` and its survival indicator `1_{Ψ > 0}`, and the
 two inductions on `𝔼[Ψ_t]` behind `Dynamics.Kernel.drift_absorption_seq` and
 `Dynamics.Kernel.multiplicative_drift_seq` (Lemmas 2.2 and 2.4 of Berenbrink, Giakkoupis,
-Kermarrec, Mallmann-Trenn, ICALP 2016).
+Kermarrec, Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2).
 
 The paper handles the drift `c / Ψ` with Jensen's inequality,
 `𝔼[1_{Ψ > 0} / Ψ] ≥ P(Ψ > 0)² / 𝔼[Ψ]`. We linearize instead: `1 / y ≥ 2 λ - λ² y` for `y > 0`

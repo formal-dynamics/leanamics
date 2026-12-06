@@ -1,6 +1,6 @@
 import Undecided.LowerBoundDescentCore
 
-/-! # The `Ω(md(c))` lower bound (UND-3): the descent of the undecided (SODA 2015, Lemma 6)
+/-! # The `Ω(md(c))` lower bound (UND-3): the descent of the undecided (SODA 2015, numbered as in arXiv:1407.2565v2, Lemma 6)
 
 [BCNPS15, Lemma 6]: let `k ≤ ε (n / log n)^{1/6}`. If after the first round
 `n / (2R(c̄)²) ≤ c_m⁽¹⁾ ≤ 2n / R(c̄)²` and `n (1 - 2/Λ(c̄)) ≤ q⁽¹⁾ ≤ n (1 - 1/(2Λ(c̄)))`, then

@@ -14,7 +14,7 @@ arXiv:1702.04921): from any configuration, 3-Majority reaches consensus w.h.p. w
   Voter) and Lemma 3 (the Voter bound). It is used with `k ≈ n^{1/4} log^{1/8} n`.
 * Phase 2: from `k ≤ n^{1/3−ε}` colours to consensus, the paper cites Theorem 3.1 of
   Becchetti, Clementi, Natale, Pasquale, Trevisan (*Stabilizing consensus with many opinions*,
-  SODA 2016), restated as Theorem 8 of BCEKMN17. That result is not part of this paper:
+  SODA 2016, numbered as in arXiv:1508.06782v1), restated as Theorem 8 of BCEKMN17. That result is not part of this paper:
   `Bcnpt16Phase2 ε` states it for one `ε`, and the bridge theorem `threeMaj_anyStart_consensus`
   takes it as a hypothesis, exactly as the paper's proof does. It is formalized in
   `ManyOpinions*.lean` (roadmap MAJ-12 (a)): `bcnpt16Phase2_of_pos` proves `Bcnpt16Phase2 ε` for
@@ -54,7 +54,7 @@ theorem threeMaj_reduce_whp {n : ℕ} {σ : Type*} [Finite σ] [DecidableEq σ] 
   linarith
 
 /-- **Theorem 8** of BCEKMN17 (Theorem 3.1 of Becchetti, Clementi, Natale, Pasquale, Trevisan,
-SODA 2016), for one `ε`, as a hypothesis: there are constants `C, N` such that for `n ≥ N`, from
+SODA 2016, numbered as in arXiv:1508.06782v1), for one `ε`, as a hypothesis: there are constants `C, N` such that for `n ≥ N`, from
 any configuration of colours in `[n]` with `k ≤ n^{1/3 − ε}` colours, 3-Majority reaches
 consensus within any `T ≥ C (k² log^{1/2} n + k log n)(k + log n)` rounds, with probability at
 least `1 − 1/n`. It holds for every `ε > 0` (`bcnpt16Phase2_of_pos`, in

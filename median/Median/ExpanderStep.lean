@@ -3,7 +3,7 @@ import Dynamics.Chernoff
 
 /-! # One round of two-sample voting with a sparse minority
 
-The analysis of one round in the proof of Lemma 12 of Cooper, Elsässer and Radzik (ICALP 2014),
+The analysis of one round in the proof of Lemma 12 of Cooper, Elsässer and Radzik (ICALP 2014, numbered as in arXiv:1404.7479v1),
 with `α = 3/10`. Write `B` for the minority (vertices whose opinion differs from `a`), `A` for
 the rest, `b = |B|`, and `pᵥ = d_v^B / d` for the fraction of neighbours of `v` in `B`.
 

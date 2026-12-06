@@ -1,6 +1,6 @@
 import Undecided.LowerBoundRound
 
-/-! # The `Ω(md(c))` lower bound (UND-3): the first round (SODA 2015, Lemma 3)
+/-! # The `Ω(md(c))` lower bound (UND-3): the first round (SODA 2015, numbered as in arXiv:1407.2565v2, Lemma 3)
 
 [BCNPS15, Lemma 3] ("Rise of the undecided"): let `k = o(√(n / log n))`. From any initial
 configuration `c̄` (without undecided nodes), after the first round, w.h.p.,

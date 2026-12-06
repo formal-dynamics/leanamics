@@ -4,7 +4,7 @@ import Voter.ConductanceLevels
 /-! # Expected consensus time with many opinions (BGKM16, Part 1 of Theorem 1.1)
 
 Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, *Bounds on the voter model in dynamic
-networks*, ICALP 2016 (BGKM16). Sort the configurations into levels by their number `ℓ` of
+networks*, ICALP 2016, numbered as in arXiv:1603.01895v2 (BGKM16). Sort the configurations into levels by their number `ℓ` of
 opinions: level `j` holds `θ_{j+1} < ℓ ≤ θ_j` with `θ_j = n (5/6)^j` (`levelInd`). By the phase
 step (`phase_step`), from level `j` the chain leaves the levels `≤ j` within
 `B_j = ⌈384 vol(V) / (θ_j d_min φ)⌉` rounds with probability at least `1/3`, so it spends at

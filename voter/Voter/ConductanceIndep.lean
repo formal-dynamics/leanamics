@@ -12,7 +12,7 @@ sums of centred coordinates `Distribution.independent_expect_sum_sq`,
 * `independent_expect_comp_sum_le`: replacing the coordinate functions of a sum one at a time,
   each replacement being an improvement for `f`, improves `𝔼[f(c + ∑ i, g i (x i))]`
   (the comparison lemma behind Lemma 2.1 of Berenbrink, Giakkoupis, Kermarrec,
-  Mallmann-Trenn, ICALP 2016, which is their Lemma A.1);
+  Mallmann-Trenn, ICALP 2016, numbered as in arXiv:1603.01895v2, which is their Lemma A.1);
 * `expect_ite_eq`, `expect_bernoulli_sq`, `expect_bernoulli_cube`: two-point laws.
 -/
 

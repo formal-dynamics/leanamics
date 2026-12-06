@@ -7,7 +7,7 @@ import Epidemics.CobraDuality
 
 The dictionary relation `duality` is `Dynamics.Kernel.Dual H K L`, `𝔼_x[H(X₁, y)] = 𝔼_y[H(x, Y₁)]`,
 which then holds at every time (`Dynamics.Kernel.Dual.iterate`). Theorem 4 of Cooper, Radzik and
-Rivera (PODC 2016) is such a duality, for `H(C, A) = 1{C ∩ A = ∅}`, between
+Rivera (PODC 2016, numbered as in arXiv:1602.05768v2) is such a duality, for `H(C, A) = 1{C ∩ A = ∅}`, between
 
 * COBRA stopped when it visits `v` (`cobraStopped v`, the stopped chain `Kernel.stopped` of the
   COBRA kernel): it avoids `v` up to time `t` iff `Hit_C(v) > t`;

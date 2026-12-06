@@ -5,7 +5,7 @@ import Dynamics.Kernel
 
 A time-dependent chain moves from time `t` to time `t + 1` with the kernel `K t`. This is the
 setting of the voter model on a dynamic graph sequence `G₁, G₂, …` in Berenbrink, Giakkoupis,
-Kermarrec, Mallmann-Trenn, *Bounds on the voter model in dynamic networks* (ICALP 2016), whose
+Kermarrec, Mallmann-Trenn, *Bounds on the voter model in dynamic networks* (ICALP 2016, numbered as in arXiv:1603.01895v2), whose
 drift lemma (Lemma 2.2) lets the drift depend on the time through the conductance `φ_t`.
 
 `iterateSeq K n f a` is the expected value of `f` after the steps `K 0, …, K (n - 1)`, started at

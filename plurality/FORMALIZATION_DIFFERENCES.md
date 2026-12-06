@@ -256,7 +256,7 @@ Voter bound (`AnyStartVoter.lean`, Section 3.2 and Appendix A.6).
 Main theorem (`AnyStartMain.lean`, Section 3 and Appendix A.7; `AnyStartAsymptotics.lean`).
 
 * `threeMaj_reduce_whp` (Phase 1): the bound of Lemma 3, for 3-Majority.
-* `Bcnpt16Phase2 ε` (Theorem 8 of BCEKMN17, that is Theorem 3.1 of the SODA 2016 paper, for one
+* `Bcnpt16Phase2 ε` (Theorem 8 of BCEKMN17, that is Theorem 3.1 of the SODA 2016, numbered as in arXiv:1508.06782v1, paper, for one
   `ε`): there are `C, N` such that for `n ≥ N`, from any configuration `Fin n → Fin n` with
   `k ≤ n^{1/3 − ε}` colours, consensus fails after any
   `T ≥ C (k² log^{1/2} n + k log n)(k + log n)` rounds with probability at most `1/n`. This is a
@@ -289,7 +289,7 @@ Main theorem (`AnyStartMain.lean`, Section 3 and Appendix A.7; `AnyStartAsymptot
 | Equations (18), (19), Theorem 7 (variable drift) | replaced by `walk_expect_le` (difference 3) |
 | Lemma 3 | `voter_reduce_whp` |
 | Phase 1 of Theorem 4 | `threeMaj_reduce_whp` |
-| Theorem 8 (SODA 2016, Theorem 3.1) | `Bcnpt16Phase2`, proved for every `ε > 0` by `bcnpt16Phase2_of_pos` (next section) |
+| Theorem 8 (SODA 2016, numbered as in arXiv:1508.06782v1, Theorem 3.1) | `Bcnpt16Phase2`, proved for every `ε > 0` by `bcnpt16Phase2_of_pos` (next section) |
 | Theorem 4 | `threeMaj_anyStart_consensus_unconditional`; the bridge `threeMaj_anyStart_consensus` (from `Bcnpt16Phase2 (1/24)`) |
 
 ### 6.3 Differences in the statements

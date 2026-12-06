@@ -6,8 +6,8 @@ Synchronous undecided-state dynamics with two opinions, and with `k` colours, on
 ## Majority phase (UND-1)
 
 After Becchetti, Clementi, Natale, Pasquale and Silvestri, *Plurality consensus in the gossip
-model* (SODA 2015, Theorem 11 with two colours) and Clementi, Ghaffari, Gualà, Natale, Pasquale
-and Scornavacca (MFCS 2018, Theorem 3.2). Results in
+model* (SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 11 with two colours) and Clementi, Ghaffari, Gualà, Natale, Pasquale
+and Scornavacca (MFCS 2018, numbered as in arXiv:1707.05135v3, Theorem 3.2). Results in
 [`Undecided/Majority.lean`](Undecided/Majority.lean) and
 [`Undecided/MajorityAssembly.lean`](Undecided/MajorityAssembly.lean), namespace `Undecided`:
 
@@ -15,9 +15,9 @@ and Scornavacca (MFCS 2018, Theorem 3.2). Results in
 | --- | --- |
 | A round leaves the counts of `a`, `b` and undecided nodes within `Λ` of their expectations except with probability `4 exp(-2Λ²/n)` | `bad_round` |
 | Explicit form: if `log n ≥ 10⁴` and `count a - count b ≥ 10⁴ √(n log n)` (any number of undecided nodes), not all nodes hold `a` after `⌈10⁴ log n⌉` rounds with probability at most `2/n` | `majority_explicit` |
-| MFCS 2018, Theorem 3.2: there is `C` such that, if `log n ≥ C` and `count a - count b ≥ C √(n log n)`, all nodes hold `a` after `⌈C log n⌉` rounds with probability `≥ 1 - C/n` | `majority_whp` |
+| MFCS 2018, numbered as in arXiv:1707.05135v3, Theorem 3.2: there is `C` such that, if `log n ≥ C` and `count a - count b ≥ C √(n log n)`, all nodes hold `a` after `⌈C log n⌉` rounds with probability `≥ 1 - C/n` | `majority_whp` |
 | The same for either opinion (`|count a - count b| ≥ C √(n log n)`, the initial majority wins) | `majority_whp_abs` |
-| SODA 2015, Theorem 11 for two colours: no undecided nodes and `count a ≥ (1 + α) count b` | `majority_whp_of_ratio` |
+| SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 11 for two colours: no undecided nodes and `count a ≥ (1 + α) count b` | `majority_whp_of_ratio` |
 
 The proof uses Hoeffding's inequality in every round and three phases (growth of the bias, a
 bridge, contraction of the potential `12 count b + count u`) composed by the Markov property; see
@@ -40,7 +40,7 @@ of nodes of colour `i` and `md(c) = ∑ᵢ (cᵢ / maxⱼ cⱼ)²` the monochrom
 | The binary dynamics of `Undecided/Basic.lean` is the case `k = 2` | `step_two`, `foldl_two`, `count_two` |
 | A round in which some count leaves its concentration window (deviation `√(3ℓ(µ + 2ℓ))` from its mean `µ`) has probability at most `(k + 4) e^{-ℓ}`, that is `(k + 4)/n³` for `ℓ = 3 log n` | `bad_le` |
 | Explicit form: with `C = 10⁵ ((1 + α)²/α)²`, `log n ≥ C` and `(C k)³ log n ≤ n`, consensus on `m` fails after `⌈C md(x) log n⌉` rounds with probability at most `6/n` | `plurality_explicit` |
-| SODA 2015, Theorem 11: for every `α > 0` there is `C` such that, if `log n ≥ C`, `C k ≤ (n / log n)^{1/3}`, there are no undecided nodes and `(1 + α) cᵢ ≤ c_m` for all `i ≠ m`, all nodes hold `m` after `⌈C md(x) log n⌉` rounds with probability `≥ 1 - C/n` | `plurality_whp` |
+| SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 11: for every `α > 0` there is `C` such that, if `log n ≥ C`, `C k ≤ (n / log n)^{1/3}`, there are no undecided nodes and `(1 + α) cᵢ ≤ c_m` for all `i ≠ m`, all nodes hold `m` after `⌈C md(x) log n⌉` rounds with probability `≥ 1 - C/n` | `plurality_whp` |
 
 The range of `k` is the paper's exponent `1/3` with a small constant depending on `α`; see
 [`FORMALIZATION_DIFFERENCES.md`](FORMALIZATION_DIFFERENCES.md) for the reasons and the proof
@@ -50,7 +50,7 @@ final contraction), in
 
 ### The `Ω(md(c))` lower bound
 
-The same paper (SODA 2015, Theorem 8 with Lemmas 3, 6 and 7) shows that, without any bias, the
+The same paper (SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 8 with Lemmas 3, 6 and 7) shows that, without any bias, the
 dynamics needs `Ω(md(c))` rounds: after the first round most nodes are undecided, their number
 descends to about `n/2` within `O(log n)` rounds while no colour exceeds `O(n/md(c))` nodes, and
 then no colour grows faster than by a factor `1 + O(1/md(c))` per round. Main theorems in
@@ -65,7 +65,7 @@ existential:
 | Lemma 3 (first round): from a configuration without undecided nodes, w.h.p. every colour has at most `2n/R²` nodes, the plurality at least `n/(2R²)`, and `n(1 - 2/Λ) ≤ q ≤ n(1 - 1/(2Λ))` | `first_round` |
 | Lemma 6 (descent): w.h.p. the undecided nodes reach `n/2 ± 2γ² n/md(c)` within `O(log n)` rounds, while every colour stays at most `γ n/md(c)` | `undecided_square`, `undecided_not_below`, `descent` |
 | Lemma 7 (plateau): from there, w.h.p. every colour stays at most `2γ n/md(c)` for `Ω(md(c))` rounds | `plateau_step`, `plateau` |
-| SODA 2015, Theorem 8: there is `C` such that, if `log n ≥ C`, `C k ≤ (n / log n)^{1/6}` and there are no undecided nodes, then after every `T ≤ md(x)/C` rounds every colour has at most `C n/md(x)` nodes with probability `≥ 1 - C/n`; if `C(T + 1) ≤ md(x)`, all nodes hold the same colour after `T` rounds with probability at most `C/n` | `lower_bound_whp`, `lower_bound_consensus` |
+| SODA 2015, numbered as in arXiv:1407.2565v2, Theorem 8: there is `C` such that, if `log n ≥ C`, `C k ≤ (n / log n)^{1/6}` and there are no undecided nodes, then after every `T ≤ md(x)/C` rounds every colour has at most `C n/md(x)` nodes with probability `≥ 1 - C/n`; if `C(T + 1) ≤ md(x)`, all nodes hold the same colour after `T` rounds with probability at most `C/n` | `lower_bound_whp`, `lower_bound_consensus` |
 
 Some steps of the proofs of Lemmas 6 and 7 are formalized differently (in particular, the bounds
 are stated for the largest colour rather than the initial plurality); this does not affect
