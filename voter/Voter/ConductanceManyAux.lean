@@ -15,8 +15,7 @@ networks*, ICALP 2016 (BGKM16). With `ℓ ≥ 2` opinions present and a threshol
   `1/2`, by Lemma 2.2 applied to the two-opinion process "`i` against the rest", which is the
   projection of the voter by `colorIndicator i` (`half_le_iterate_resolved`);
 * if at least a quarter of these opinions are resolved and none prevailed, at most
-  `ℓ - (ℓ - θ/3)/4 ≤ 5θ/6` opinions remain; reverse Markov gives probability `1/3`
-  (BGKM16 says `1/2` "by Markov's inequality"; the constant does not matter).
+  `ℓ - (ℓ - θ/3)/4 ≤ 5θ/6` opinions remain; reverse Markov gives probability `1/3`.
 -/
 
 namespace Voter

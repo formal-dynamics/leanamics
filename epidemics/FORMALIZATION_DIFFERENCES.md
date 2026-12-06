@@ -224,10 +224,7 @@ In the same proof, the expectation is bounded as `E[X(k)] ≤ p n (1 - f)`; the 
    constants `A, α, B` and the threshold `N` are explicit and depend only on the parameters of
    the conditions (`N` may be enormous).
 5. **Definition 11, uniform side condition.** The side condition `e^{-ρ_n} + a g < 1` is taken
-   uniformly in `n`, as `e^{-ρlo} + a g < 1`. The per-`n` reading is not enough: if
-   `e^{-ρ_n} + a g = 1 - δ_n` with `δ_n → 0` fast, then rounds near `g n` uninformed nodes shrink
-   by a factor `1 - δ_n`, and escaping them costs `Θ(log n)` extra rounds, not `O(1)`. Lemma 19,
-   which the paper uses to shrink `g`, likewise needs a uniform `p`.
+   uniformly in `n`, as `e^{-ρlo} + a g < 1`, and Lemma 19 is used with a uniform `p`.
 6. **`ρ_n ∈ [ρlo, ρhi]` is kept**, also for the uniform constants. The upper bound matters: for
    `ρ = ln n`, the term `a u / n` makes the shrinking double exponential, which takes about
    `log₂ ln n` rounds, not `ln n / ρ + O(1) = O(1)`.
@@ -290,13 +287,10 @@ Source: the same paper, Definition 13, Theorem 43 (Appendix B.6) and Theorems 51
    `S` with `n - |S| ≤ g n`. The total-time theorems and the instances start from any nonempty
    set (the paper: one informed node).
 4. **The first stage of the proof of Theorem 43.** The paper first reduces to a small `g` by
-   Lemma 19. This gives `O(1)` expected rounds for that stage, while Lemma 19's tail
-   `(g/g') (1 - p)^r` has a rate that does not depend on `n`, so the tail `O(n^{-α' r + A'})` of
-   the whole process needs a different first stage. The formal proof replaces Lemma 19 by
+   Lemma 19. The formal proof uses instead
    geometric phase targets `g μ^j n`, `μ = (1 + a g^{ℓ-1}) / 2`, whose failure probability per
    round is `O(1/n)` by Chebyshev's inequality with the variance bound of Lemma 9 (or `O(n^{-τ})`
-   by Markov's inequality below `n^{1-α}` uninformed nodes). Theorem 43 holds as stated. In the
-   tail bound (11), the exponent of `J q^{-r}` is meant with the opposite sign.
+   by Markov's inequality below `n^{1-α}` uninformed nodes). Theorem 43 holds as stated.
 5. **Proof route** (not a statement change). The double exponential targets are written in
    closed form, `ε_j = exp (-(κ + ℓ^j D₀))` with `κ (ℓ - 1) = ln (2 a₁)` and `a₁ = max a 1`, and
    the number of phases is `J = ⌊log_ℓ (β ln n / (2 D₀))⌋ ≤ log_ℓ ln n` with `β = min α (1/4)`,
@@ -393,15 +387,6 @@ Appendix B for the instances: Theorem 27 (exponential growth), Theorem 38 with L
    `E[T] = ∑_{t ≥ 0} P[T > t]`. The threshold is `N = 2` for push; for pull and push–pull it is
    `N = max 3 N₁` with `ln N₁ ≥ 2⁵` (so that `⌊log₂ ln n⌋ ≥ 5`). Some threshold is needed: for
    `n = 1` the single informed node is everybody.
-6. **Smaller points of reading,** none of which affects the statements of the paper:
-   Corollary 17 holds for `1 ≤ u < n`, not at `u = 0` (Lemma 13 gives `(1 - 1/n)^n ≤ 1/e`); the
-   proof of Lemma 42 gives the bound `q(u_{j+1})`, printed `q(u_j)` (the proof of Theorem 38 uses
-   it as `P[τ = s] ≤ q(u_s)`); in the subsection of Theorem 38, Lemma 39 is for `u ≤ g n`
-   (printed `u > g n`), Lemma 40 is read as `u_j ≥ (1/2) u_0 e^{-j ρ_n}` for `j ≤ ln n / ρ_n`,
-   the phases are defined by the number of uninformed nodes, and `(u_j)` is nonincreasing; in
-   the proof of Theorem 27, the bound `P[d_j ≥ h] ≤ q_{h-1}(k_j)` carries a constant factor from
-   the rounds spent in phase `j`, and the stochastic domination of `D` by a sum of independent
-   variables uses a standard domination lemma.
 
 ## Subcritical percolation and small outbreaks (`Subcritical*`, EPI-2)
 
@@ -425,18 +410,14 @@ Theorems 2.4 and 2.5.
    `G.maxDegree ≤ d`); the proof only uses the upper bound. Component sizes are measured as in
    Mathlib, by `K.supp.ncard`.
 4. **Explicit tail constant**: `exp (ε - ε² t / 2) = e^ε exp (-ε² t / 2)` for Theorem E.1's
-   `exp (-Ω(ε² t))`. The paper's proof writes `exp (-ε² t / 3)` "by Chernoff bounds"; the mean
-   of its `t (d - 1) + 1` trials is `(1 - ε) t + p`, and the extra trial at the source (degree
-   `d`, not `d - 1`) is what the prefactor `e^ε ≤ e` accounts for. The bound is
+   `exp (-Ω(ε² t))`. The prefactor `e^ε ≤ e` accounts for the extra trial at the source (degree
+   `d`, not `d - 1`). The bound is
    Markov's inequality on `exp (ε X)`, i.e. the core's Chernoff tail before optimization at the
    paper's fixed tilt `ε` (`Distribution.prob_ge_le_exp_tilt`); the optimized closed forms of the
-   core (`bernoulli_chernoff_upper`) do not give this constant directly. Numerically the paper's
-   `exp (-ε² t / 3)` also seems to hold for the binomial tail; the formal statement keeps the
-   bound that the standard argument gives.
+   core (`bernoulli_chernoff_upper`) do not give this constant directly.
 5. **"W.h.p." made explicit**: probability at least `1 - 1/n` with `C_ε = 10/ε²`, for every
    `n = |V|` (no "n large enough"; for `n ≤ 1` the statement is trivial, and for `n = 0` Lean's
-   `1/0 = 0` makes it claim probability 1, which holds since there are no components). In the
-   paper's union-bound sentence ("probability … at most `1 - 1/n²`"), `1/n²` is meant.
+   `1/0 = 0` makes it claim probability 1, which holds since there are no components).
 6. **Deferred decisions as a probability comparison**: the paper's "we have observed at most
    `t (d - 1) + 1` Bernoulli random variables with parameter `p` and found that at least `t` of
    them were 1" is stated as `P(|C(s)| > t) ≤ P(≥ t successes among t (d - 1) + 1 i.i.d.
@@ -511,10 +492,8 @@ Source: L. Becchetti, A. Clementi, R. Denni, F. Pasquale, L. Trevisan, I. Ziccar
    `T` steps" is `∃ t ≤ T` with no infectious node; "recovered nodes at the end" is
    `(run … n).recovered` (the epidemic is over after `n` rounds); the bounds `O(log n)` and
    `O(|I₀| log n)` share one constant `β`.
-8. **Theorem 2.5, claim 2: the threshold.** In v3 its hypothesis is printed with the
-   `SWG(n, c/n)` threshold `p < (√(c² + 6c + 1) - c - 1)/(2c) - ε`; `3-SWG(n)` has no parameter
-   `c`, and the formal statement uses `p < 1/2 - ε`, the threshold of Theorem 2.2, claim 2, from
-   which the paper derives it.
+8. **Theorem 2.5, claim 2: the threshold.** The formal statement uses `p < 1/2 - ε`, the
+   threshold of Theorem 2.2, claim 2, from which the paper derives it.
 9. **Theorem 2.2, claim 2** is derived, as in the paper, from Theorem 2.3: EPI-2's
    `prob_components_small` with `d = 3` (`swg3_degree_le`) and `2ε` in place of `ε`
    (`2 p ≤ 1 - 2ε`). Theorem 2.3 itself is EPI-2's and is not restated.
@@ -529,10 +508,9 @@ Source: L. Becchetti, A. Clementi, R. Denni, F. Pasquale, L. Trevisan, I. Ziccar
     are a left eigenvector of the mean matrix at `p₀`. Below the threshold the expected weight
     discovered from a node of weight `w` is at most `(1 - δ/2) w`. An exponential of the weight
     balance is then a supermartingale, by deferred decisions on fresh coins, which gives
-    `P(|C(s)| > t) ≤ exp (δ/4 - δ² t / 32)`. In the paper's Algorithm 3 the queue starts as `{s}`
-    and only local clusters of bridge neighbours are enqueued; for the algorithm to visit the
-    whole component of `s`, it can start from the local cluster of `s` (its cycle neighbours),
-    which adds one more local cluster to the domination and does not change the result. The
+    `P(|C(s)| > t) ≤ exp (δ/4 - δ² t / 32)`. The search of Algorithm 3 starts from the local
+    cluster of `s` (its cycle neighbours), which adds one more local cluster to the domination and
+    does not change the result. The
     exploration here processes
     every discovered node, the root included, whose two cycle neighbours are covered by its
     weight `1 + p₀`.
@@ -712,25 +690,18 @@ proof gives `3/n²`) and `C = 130000` (expectation). Theorem 3 and `bipsCoin_inf
    `C T`, uniformly in `H`. For BIPS, `infec(v) > s` iff `A_s ≠ V` since `V` is absorbing
    (`bipsStep_univ`).
 5. **Cover time.** `cov(u) = min {T : ⋃_{t=1}^T C_t = V}` uses the times `1, …, T` (the paper's
-   definition, so the start vertex must be revisited); the paper's proof uses
-   `cov(u) = max_v Hit_u(v)`, which counts time `0`. The statements follow the definition
-   (slightly stronger); the extra step for the start vertex is one application of the duality from
+   definition, so the start vertex must be revisited). The statements follow the definition;
+   the extra step for the start vertex is one application of the duality from
    the first round's image.
 6. **Explicit constants in the lemmas.** Lemma 2 is stated with the paper's explicit `T` and the
-   exact bound `n^{-C}` (the proof gives it; the paper writes `1 - O(n^{-C})`). In Lemma 3, the
-   paper's `23 log n/(1 - λ)` rounds come from "the infection doubles every `23/(1 - λ)`
-   rounds", which counts `log₂ n` doublings; the formal version uses `24 log n/(1 - λ)` rounds,
-   enough since `(1 + (1 - λ)/23)^T ≥ e^{T(1 - λ)/24}`, and keeps the union bound `T n^{-5}`
-   instead of `n^{-4}`. In the proof of Lemma 4, display (24) is read with the factor
-   `B₀ ≤ n/10` (`E B_T ≤ θ^T n/10 + …`); the proof starts with `T = 5 log n/log(1/θ)` and then
-   uses `6 log n/log(1/θ)`, which the formal proof takes throughout; with `6` the proof gives
-   `n^{-5} + O(T² n^{-7})`, and with `T ≤ n` this is at most `n^{-5}`, the paper's statement. The
-   paper's "`1 - λ ≫ √(log n/n)`" in Lemma 4 is the explicit condition
-   `4000 log n/(1 - λ)² ≤ 9n/10` used in its proof.
-7. **The value of `m` in the proof of Theorem 2.** The proof applies Lemma 2 with
-   `m = 4000 log n/(1 - λ²)`; Lemma 3 needs `|A| ≥ 4000 log n/(1 - λ)²`, so the formal proof
-   uses `m = ⌈4000 log n/(1 - λ)²⌉₊` (which gives the `(1 - λ)^{-3}` of the theorem) and `C = 3`
-   in Lemma 2. Theorem 2 is unchanged.
+   exact bound `n^{-C}` (the paper writes `1 - O(n^{-C})`). Lemma 3 is stated with
+   `24 log n/(1 - λ)` rounds (since `(1 + (1 - λ)/23)^T ≥ e^{T(1 - λ)/24}`) and the union bound
+   `T n^{-5}`. Lemma 4 is stated with `T = 6 log n/log(1/θ)`, for which the proof gives
+   `n^{-5} + O(T² n^{-7})`, at most `n^{-5}` for `T ≤ n`, the paper's statement; its condition
+   "`1 - λ ≫ √(log n/n)`" is the explicit condition `4000 log n/(1 - λ)² ≤ 9n/10`.
+7. **The value of `m` in the proof of Theorem 2.** The formal proof applies Lemma 2 with
+   `m = ⌈4000 log n/(1 - λ)²⌉₊`, as Lemma 3 requires (which gives the `(1 - λ)^{-3}` of the
+   theorem), and `C = 3`. Theorem 2 is unchanged.
 8. **Branching factor `1 + ρ` (Theorem 3).** The paper's coin of bias `ρ` is a uniform coin in
    `Fin q` compared with `p`, so `ρ = p/q` is rational: the finite uniform-round layer has no
    biased coins with irrational bias. Theorem 3 is stated for all `ρ = p/q ∈ [ρ₀, 1]`, which

@@ -401,13 +401,8 @@ with blocks of `16 n³` steps.
    `plain_meeting_le_half`, and `A = 80 = 5 · 16` for `plain_voter_consensus_whp` (both
    statements are existential in `A`). These are smaller than the lazy constants (`51`,
    `255`), since the exact drift needs no comparison with sequential walks.
-5. **The diameter of the double cover in the proof of Lemma 2.4.** The proof uses
-   `l ≤ Diam(G̃) ≤ n`. The double cover has `2n` vertices and its diameter can be close to `2n`: for a path of length
-   `L` ending in a triangle (`n = L + 3`), the distance in `G̃` from `(x, 0)` to `(x, 1)`, with
-   `x` the free end of the path, is `2L + 3 = 2n − 3`. An exhaustive search over all connected
-   nonbipartite graphs with `n ≤ 6` vertices confirms that `2n − 3` is the maximum there. The
-   bound `Diam(G̃) ≤ 2n − 1` holds and only changes the constant, so Lemma 2.4 is unaffected. Our route does not use the diameter of
-   `G̃`, only a path in `G̃` (inside `hitting_add_hitting_le`).
+5. **The diameter of the double cover.** Our route does not use the diameter of `G̃`, only a
+   path in `G̃` (inside `hitting_add_hitting_le`).
 6. **Survey Theorem 8** for the plain walk is formalized with the nonbipartiteness hypothesis
    (§4.1): `plain_voter_consensus_whp`.
 
@@ -422,29 +417,18 @@ bound), Lemma 2.1 (potential drop), Lemma 2.2 (drift implies time), Lemma 2.3 (p
 dynamics is the lazy voter [`lazyNeighbor`](../dynamics/Dynamics/RandomWalk.lean) `= (I + D⁻¹A)/2` of §3.
 
 ### 5.1 Lemma 2.1 of BGKM16: the sum over the minority side
-* The paper states
-  `𝔼[Ψ(S_{t+1}) | S_t = s_t] ≤ Ψ(s_t) - ∑_{u ∈ V} λ_{u,t} d_u / (32 Ψ(s_t)³)`,
-  with the sum over **all** vertices, where `Ψ(s) = √(vol(minority))` and `λ_u` is the
-  number of neighbours of `u` with the other opinion. As printed, with the sum over all vertices, the
-  inequality does not hold. Example: the star
-  `K_{1,k}` with `k ≥ 12` and a single leaf in the minority (`Ψ = 1`). Only the leaf and the
-  hub can change opinion, and exactly
-  `𝔼[Ψ'] = ½ (1 - 1/(2k)) + (√(k-1) + √k)/(4k)`; for `k = 15` this is `0.6102`, while the
-  printed bound is `1 - (1 + 15)/32 = 0.5` (the hub contributes `λ d = 15`); for `k = 40` it is
-  `0.5723` against `-0.2812`.
-* The paper's proof gives the sum over the **minority side** `v^(0)`, and Lemma 2.2 only
-  uses that sum. [`potential_drift`](Voter/ConductanceDrift.lean) formalizes this
-  form, with the paper's constant `32`:
-  `𝔼 Ψ' ≤ Ψ - ∑_{u ∈ minority} λ_u d_u / (32 Ψ³)`. The conductance form
+* [`potential_drift`](Voter/ConductanceDrift.lean) formalizes the drift with the sum over the
+  **minority side** `v^(0)`, the form that the paper's proof gives and that Lemma 2.2 uses, with
+  the paper's constant `32`:
+  `𝔼 Ψ' ≤ Ψ - ∑_{u ∈ minority} λ_u d_u / (32 Ψ³)`, where `Ψ(s) = √(vol(minority))` and `λ_u`
+  is the number of neighbours of `u` with the other opinion
+  ([`discordant`](Voter/Conductance.lean)). The conductance form
   ([`potential_drift_conductance`](Voter/ConductanceDrift.lean), `𝔼 Ψ' ≤ Ψ - d_min φ / (32 Ψ)`)
   is the display at the start of the proof of Lemma 2.2.
-* The definition of `λ_u` in the paper reads "neighbours of `u` in `V ∖ v^1(t)`" for
-  `u ∈ v^(0)`; the meaning used in the proof, and formalized, is the number of neighbours with the
-  other opinion ([`discordant`](Voter/Conductance.lean)).
-* In the printed proof of the replacement lemma (Lemma A.1) a factor `1/2` is not written; it
-  cancels, and the formalized version is [`independent_expect_comp_sum_le`](Voter/ConductanceIndep.lean).
-* Lemma 2.3 says "with probability 1/2 by Markov's inequality"; the reverse Markov argument
-  gives `1/3`, which is what is used ([`phase_step`](Voter/ConductanceManyAux.lean)).
+* The replacement lemma (Lemma A.1) is formalized as
+  [`independent_expect_comp_sum_le`](Voter/ConductanceIndep.lean).
+* The phase step of Lemma 2.3 is proved with probability `1/3`, by the reverse Markov
+  inequality ([`phase_step`](Voter/ConductanceManyAux.lean)).
 
 ### 5.2 Form of the statements
 * **Constant `128` instead of `129`** (Lemma 2.2 uses
@@ -507,19 +491,15 @@ Files: [`ConductanceSq.lean`](Voter/ConductanceSq.lean),
 [`ConductanceSqAux.lean`](Voter/ConductanceSqAux.lean).
 * **The multiplicative drift** ([`potential_drift_mul`](Voter/ConductanceSq.lean),
   `𝔼 Ψ' ≤ (1 - φ²/(32n)) Ψ` from every two-opinion configuration) is derived from
-  Lemma 2.1 in the form of §5.1 (sum over the minority side). The proof of Lemma 2.4 starts from the printed
-  form of Lemma 2.1 (sum over all of `V`) but immediately restricts the sum to the minority side
-  `v^(0)`, so the form of §5.1 is exactly what it needs. Cauchy–Schwarz is applied over the
+  Lemma 2.1 in the form of §5.1 (sum over the minority side), the sum that the proof of
+  Lemma 2.4 uses. Cauchy–Schwarz is applied over the
   minority side, which has at most `n` vertices, as in the paper.
-* **The probability in the statement of Lemma 2.4.** The statement prints
-  `Pr(T ≤ τ') ≥ 1/n²`, where `Pr(T ≤ τ') ≥ 1 - 1/n²` is meant, as its proof and its own static
-  special case give. The formalized statements
+* **The statements of Lemma 2.4.** The formalized statements
   ([`lazy_consensus_conductance_sq`](Voter/ConductanceSq.lean),
   [`dynamic_consensus_conductance_sq`](Voter/ConductanceSq.lean)) read: for every `T` with
   `96 n ln n ≤ φ² T` (static) or `96 n ln n ≤ ∑_{t < T} φ_t²` (dynamic), the opinions still
   disagree at time `T` with probability at most `1/n²`.
-* **The sign of an exponent in the proof of Lemma 2.4.** The recursion display ends with
-  `Ψ_0 exp(+∑ φ_i² / (32n))`, where the exponent `−∑ φ_i² / (32n)` is meant. The formal proof uses
+* **The proof of Lemma 2.4.** The formal proof uses
   `1 - x ≤ e^{-x}` factor by factor ([`prod_one_sub_le`](Voter/ConductanceSqAux.lean)) instead of
   the arithmetic–geometric mean step, and the multiplicative drift lemma of the shared library
   (`Dynamics.Kernel.multiplicative_drift_seq`) for `P(Ψ_T > 0) ≤ 𝔼 Ψ_T` (using `Ψ ≥ 1` before

@@ -458,24 +458,6 @@ least `1 − C/n`. The proof gives `z = 128` and `C = 384`.
    `exp_neg_twelve_log` and `one_div_pow_twelve_le` (`Median/TwoChoicesConc.lean`) do not mention
    the dynamics.
 
-### Remarks on the sources
-
-* **Theorem 1.2: the range between `n/2` and `(1/2 + ε₁) n`, and the time bound.** Lemma 2.2 is
-  stated for `a ≤ n/2`, and the hand-off to the two-colour process starts from
-  `a ≥ (1/2 + ε₁) n`; the formal proof also covers the range between. The time bound
-  `O((n/a) log n)` is in terms of the initial `a`, and the growth factor `1 + a/(4n)` of Lemma 2.2
-  in terms of the current one; the formal proof also shows that `a` does not decrease. Both
-  points are handled by `growth_round`, which is valid up to `3n/4` and gives `a' ≥ a` with high
-  probability. The theorem is unaffected.
-* **Lemma 2.3: the coupling.** Read literally (in `P'`, every node samples `π(v)` whenever it
-  samples `v` in `P`, and the configuration is unchanged), the coupling does not give `c' ≤ b'`
-  round by round, even under the lemma's hypotheses: for `n = 5` and colours `(A, A, A, B, C)`,
-  where `π` swaps the node of `C` with the node of `B`, `c' > b'` in 2 406 250 of the 9 765 625
-  rounds. The coupling moves the samples but not the nodes, so a node of `C` that keeps its colour
-  is not matched with a node of `B̂` that keeps its colour; the formal proof permutes the nodes as
-  well as the samples. The statement itself holds, as a stochastic domination (`count_stochDom`,
-  item 5 of the differences in the statements and item 2 of the differences in the proofs).
-
 ## The lower bound for 2-Choices (`TwoChoicesLower`, roadmap MAJ-6 (a))
 
 Source: Berenbrink, Clementi, Elsässer, Kling, Mallmann-Trenn and Natale, *Ignore or comply? On
@@ -519,13 +501,3 @@ with `(T + 1) C log n < n`. The proof gives `C = max(8, 2β)²`.
    precise the remark of the paper's sketch that most nodes see two different colours and keep
    their own: if every colour has at most `ℓ` nodes, at most `ℓ` nodes change colour in
    expectation. They are not needed by the proof of Theorem 5.
-
-### Remarks on the sources
-
-* **Theorem 5: the constant `γ`.** In equation (21), the threshold
-  `(1 + δ)μ = max {2μ, (γ/2) log n}` (with `μ = 𝔼B`) has `δ ≥ 1`, and the Chernoff bound
-  `exp(−δμ/3)` for `δ ≥ 1` gives `exp(−(γ/12) log n)`, since `δμ = (1 + δ)μ − μ ≥ (γ/4) log n`;
-  the bound `exp(−(γ/6) log n)` written there corresponds to `(1 + δ)μ` in place of `δμ`. The
-  extreme case is `δ = 1` (`ℓ' = (γ²/4) log n`), where the full Chernoff bound `(e/4)^μ` gives
-  about `n^{−0.097γ}`. With `γ ≥ 36` in place of `γ ≥ 18`, equation (21) holds with its `1/n³`.
-  Since `γ` is any sufficiently large constant, Theorem 5 is unchanged.

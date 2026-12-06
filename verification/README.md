@@ -1,7 +1,9 @@
 # Checking statements against their sources
 
 Lean checks the proofs of the library, but not whether a Lean statement says what the source
-paper says, and most statements and definitions of the library were written by AI agents. This
+paper says, and most statements and definitions of the library were written by AI agents. The
+authors checked by hand the model definitions and the statements of the main results against their
+sources (not the statements of auxiliary lemmas or of the dictionary's correspondences). This
 directory records which statements people have compared with their sources. The record is
 read by `scripts/check_statements.py` (Python 3.11+, standard library only).
 

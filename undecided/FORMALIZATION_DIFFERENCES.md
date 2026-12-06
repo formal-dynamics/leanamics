@@ -111,9 +111,7 @@ hold `m` after `⌈C · md(x) · log n⌉` rounds with probability at least `1 -
 1. **Range of `k`: `C k ≤ (n / log n)^{1/3}` with `C = C(α)`**, that is the paper's exponent with
    a sufficiently small constant, instead of `k = O((n / log n)^{1/3})` with an arbitrary
    constant. Two remarks on this range:
-   * the proof of Theorem 11 in the paper invokes Lemma 10, which assumes
-     `k = O((n / log n)^{1/4})`; the formal proof does not use Lemma 10 and reaches the exponent
-     `1/3` of the statement;
+   * the formal proof does not use Lemma 10 and reaches the exponent `1/3` of the statement;
    * the formal proof, like the paper's Lemma 2, bounds the ratios `Cᵢ / C₁` round by round with
      high probability. When `c₁ ≈ n / (2 md)`, the drift of a ratio in one round is about
      `α / (2 md)` and its one-round fluctuation about `√(md log n / n)`, so this per-round
@@ -233,10 +231,8 @@ for `lower_bound_consensus`).
    probability `(k + 4)/n³` at deviation level `3 log n`), so that they can be iterated over
    `O(log n)` (respectively `O(md) ≤ n`) rounds.
 2. **All colours, not only the initial plurality.** The lower bound needs that *no* colour
-   reaches all nodes. Lemmas 6 and 7 bound only the initial plurality `C₁`, but their proofs use
-   properties of the largest colour (`∑ⱼ cⱼ² ≤ c₁ (n - q)`, `c₁ ≥ (n - q)/k`), and without a bias
-   another colour may overtake the initial plurality. The formalization therefore states every
-   upper bound for `maxCount`, which is what the proofs give. Lemma 3 also keeps the paper's lower bound on the plurality
+   reaches all nodes. The formalization states every upper bound for `maxCount`, the largest
+   colour, which is what the proofs give. Lemma 3 also keeps the paper's lower bound on the plurality
    colour `m`.
 3. **Theorem 8, form of the conclusion.** "The convergence time is `Ω(md(c̄))` w.h.p." becomes
    (a) `lower_bound_whp`: at every round `T ≤ md(x)/C`, w.h.p. no colour has more than
@@ -250,9 +246,8 @@ for `lower_bound_consensus`).
 4. **Initial configurations without undecided nodes** (`count x none = 0`), as in the paper
    (Section 2.1: "In the initial state we always have `q⁽⁰⁾ = 0`"). No bias is assumed, as in the
    paper.
-5. **Lemma 6 and Theorem 8: `2γ² n/md(c̄)`.** The statement of Lemma 6 and the proof of
-   Theorem 8 print the window as `|Q - n/2| ≤ 2γ²/md(c̄)`; the interval used in the proof of
-   Lemma 6, and formalized, is `2γ² n/md(c̄)`.
+5. **Lemma 6 and Theorem 8: the window.** The window is `|Q - n/2| ≤ 2γ² n/md(c̄)`, the
+   interval used in the proof of Lemma 6.
 6. **Lemma 6: a deterministic round, and all rounds before it.** The paper gives a round
    `t̄ = O(log n)` at which, w.h.p., `C₁ ≤ γ n/md` and `|Q - n/2| ≤ 2γ² n/md`. Here the round
    `t` is deterministic (it depends on `n`, `Λ(c̄)` and `md(c̄)`; the proof takes the first `s`
@@ -265,23 +260,17 @@ for `lower_bound_consensus`).
    with `1 - δ ≥ 1/(2k)` (also `δ < 1/md(c̄)`, possibly negative), which contains the paper's
    range `1/md(c̄) ≤ δ ≤ 1 - 1/(2Λ(c̄))` since `Λ ≤ k`; the paper's computation holds verbatim on
    the larger range.
-7. **The proof of (17).** The paper's proof writes `∑ⱼ cⱼ² = c₁² md(c̄)`, with the
-   monochromatic distance of the *initial* configuration. The formal proof uses the bound
+7. **The proof of (17).** The formal proof uses the bound
    `∑ⱼ cⱼ² ≤ (maxⱼ cⱼ)(n - q) ≤ γ n²/md` on the current configuration, which gives
    `E[Q'] ≥ n/2 - γ n/md`, and the statement for every `γ ≥ 1`.
 8. **Lemma 7: constants and the range of `γ`.** None of these changes affects Theorem 8.
-   * The growth factor is `1 + (4γ² + 2γ + 1)/md` (the paper has `1 + (2γ(γ + 1) + 1)/md`): with
+   * The growth factor is `1 + (4γ² + 2γ + 1)/md`: with
      `|δ| ≤ 2γ² n/md`, the term `2δ/n` of (20) is at most `4γ²/md`. The number of rounds changes
      accordingly (still `Ω(md)`).
    * The lower bound on `E[Δ']` is `-(4γ/3) n/md`, from `∑ⱼ cⱼ² ≤ (maxⱼ cⱼ)(n - q) ≤
-     (2γ n/md)(2n/3)`; it stays inside the window `-2γ² n/md` for `γ ≥ 1`. (The paper's (23),
-     `E[Δ'] ≥ -(4/9) n/md`, is derived from `∑ⱼ cⱼ² ≤ k ((n - q)/k)²`; Cauchy–Schwarz gives this
-     inequality in the direction `∑ⱼ cⱼ² ≥ (n - q)²/k`, so the formal proof uses the bound above.)
-   * The lemma is stated for `γ ≥ 1` (the paper: "an arbitrary positive constant `γ`"): the
-     proof's invariant (the window `|Δ| ≤ 2γ² n/md`, part of the formal conclusion) is not
-     preserved for `γ < 1/2`, since from `q = n/2` and `md/(4γ)` colours of size `2γ n/md` one
-     gets `E[Δ'] = -γ n/md < -2γ² n/md`. The formalization does not settle the paper's conclusion
-     (which bounds only `C₁`) for small `γ`; Theorem 8 needs only one large `γ`.
+     (2γ n/md)(2n/3)`; it stays inside the window `-2γ² n/md` for `γ ≥ 1`.
+   * The lemma is stated for `γ ≥ 1` (the paper: "an arbitrary positive constant `γ`");
+     Theorem 8 needs only one large `γ`.
    * `md(c̄)` is a real parameter `D` with `C ≤ D ≤ k`; the paper assumes `md(c̄) ≥ 8γ²`, a
      "sufficiently large constant".
 9. **Lemma 3** is stated with the same constant `C` in the range `C k ≤ (n / log n)^{1/2}` (the

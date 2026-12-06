@@ -195,11 +195,9 @@ should still read the source before formalizing.
 
 Details of the sources that matter when stating results (precise forms are in each package's `FORMALIZATION_DIFFERENCES.md`):
 
-- **Survey Thm 17** has a condition `d ≤ √n`, while Cooper–Elsässer–Radzik's Thm 2 is stated for every `d`-regular graph (the `√n` belongs to their Corollary 1, on random regular graphs; for the form of Thm 2 that is formalized, see MAJ-5). The survey's `λ₂` means the second largest eigenvalue *in absolute value*, i.e. `max{λ₂, |λ_n|}`.
-- **Survey §6.4 and Thm 29:** the monochromatic-distance result on the Undecided-State dynamics is in [BCN+15] (*Plurality consensus in the gossip model*, SODA 2015); the reference [BCN+16] there is the 3-majority paper *Stabilizing consensus with many opinions*.
+- **Survey Thm 17** concerns 2-Choices on `d`-regular graphs; the form of Cooper–Elsässer–Radzik's Thm 2 that is formalized is described in MAJ-5. The survey's `λ₂` means the second largest eigenvalue *in absolute value*, i.e. `max{λ₂, |λ_n|}`.
+- **Survey §6.4 and Thm 29:** the monochromatic-distance result on the Undecided-State dynamics is in [BCN+15] (*Plurality consensus in the gossip model*, SODA 2015).
 - **Survey Def 3** describes the sequential voter, while Hassin–Peleg's Thm 4 is synchronous. Both satisfy the degree-weighted invariant.
-- **Survey §7.2–7.3:** "the random sequential model described in Definition 30" should be Definition 31; "Algorithm 30/31" should be "Definition 30/31".
-- **[BCDPTZ22] v3, Thm 2.5 claim 2** repeats the `SWG(n,c/n)` threshold, but `3-SWG(n)` has no parameter `c`; by Thm 2.2 it should be `p < 1/2 − ε`. §3.2 cites "Claim 3 of Theorem 2.2", which has two claims.
 
 ## References
 

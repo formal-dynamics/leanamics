@@ -1155,8 +1155,7 @@ in $J\le\log_\ell\ln n$ phases; below that, every uninformed node stays uninform
 probability at most $n^{-\tau_3}$ and Markov's inequality finishes. A phase fails with
 probability at most $n^{-2\delta}$ (Chebyshev with Lemma~\ref{lem:rumor-variance} above
 $n^{1-\alpha}$ uninformed nodes, Markov with fast finishing below), and the phase potential
-$\lambda^{J-j}$, $\lambda=n^\delta$, contracts by $n^{-2\delta}+n^{-\delta}$ per round. The
-paper's first stage uses Lemma~19, whose tail rate does not depend on $n$; the per-round
+$\lambda^{J-j}$, $\lambda=n^\delta$, contracts by $n^{-2\delta}+n^{-\delta}$ per round. The per-round
 Chebyshev bound gives the polynomial tail.
 \end{proof}
 
@@ -1433,7 +1432,7 @@ Lemma~2: the exponential supermartingale $e^{-\varphi|A_t|}$ on the event of sta
 $\varphi=\log(1+c/2)$. Lemma~3: a round with $|A'|<|A|(1+c/23)$ has probability $\le n^{-5}$;
 union bound over rounds with moving targets. Lemma~4: staying above $9n/10$ and the recursion
 $\E B_{t+1}\le\theta\E B_t+tn^{-7}$ for the number $B_t$ of healthy vertices. The constants
-of Lemma~3 ($24\log n/(1-\lambda)$ rounds, counting $\log_2 n$ doublings) and the bookkeeping
+of Lemma~3 ($24\log n/(1-\lambda)$ rounds) and the bookkeeping
 of Lemma~4 differ slightly from the paper's, without changing its statements.
 \end{proof}
 
@@ -1445,9 +1444,8 @@ $3/n^3$ for $T\ge60000\log n/(1-\lambda)^3$, and $\sum_{s<H}\Pr(A_s\ne V)\le
 \end{theorem}
 \begin{proof}\leanok
 Chain the three phases at their first hitting times with $m=\ceil{4000\log n/(1-\lambda)^2}$ and
-$C=3$. (The paper's proof writes $m=4000\log n/(1-\lambda^2)$; the value
-$4000\log n/(1-\lambda)^2$ is the one that Lemma~3 requires, and gives the $(1-\lambda)^{-3}$
-of the theorem.) For the expectation, restart from the current
+$C=3$. (The value $4000\log n/(1-\lambda)^2$ is the one that Lemma~3 requires, and gives the
+$(1-\lambda)^{-3}$ of the theorem.) For the expectation, restart from the current
 set: monotonicity and the persistent source give $\Pr(A_{s+T_0}\ne V)\le\Pr(A_s\ne V)/2$.
 \end{proof}
 

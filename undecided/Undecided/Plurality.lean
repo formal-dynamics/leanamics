@@ -22,8 +22,7 @@ within `T` rounds.
 
 **Range of `k`.** The stated range is the paper's exponent `1/3` with a sufficiently small
 constant (`k ≤ (n / log n)^{1/3} / C`, `C` depending on `α`), not an arbitrary constant: see
-the UND-3 section of `FORMALIZATION_DIFFERENCES.md`. In short, the proof of Theorem 11 invokes
-Lemma 10, which assumes `k = O((n / log n)^{1/4})`; and the per-round high-probability bounds on the ratios
+the UND-3 section of `FORMALIZATION_DIFFERENCES.md`. In short, the per-round high-probability bounds on the ratios
 `Cᵢ / C₁` (Lemma 2) only close at `k ≍ (n / log n)^{1/3}` when the drift
 `(c₁ + 2q) / (cᵢ + 2q)` of the ratio beats its one-round fluctuation, which holds for
 `k ≤ ε(α) (n / log n)^{1/3}`. The stated range contains `k = O((n / log n)^{1/4})` with any

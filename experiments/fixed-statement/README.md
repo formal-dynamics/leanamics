@@ -25,6 +25,8 @@ This directory publishes that check and the data of the eight runs:
 3. After the run, the acceptance check is run from outside the worktree. The agent's files are then
    committed as the *accepted* commit, a child of the pinned commit (for `two-choices`, a child of
    a commit of the partial proof, see below).
+4. The authors checked the pinned model definitions and main statements against the source by
+   hand, and acceptance keeps them unchanged; the proofs are checked by Lean, not read.
 
 The six runs with the Grok command-line agent (model grok-4.7) each ran in one session and ended
 on their own. The two runs with GLM-5.3, driven by the Mistral Vibe agent, ran in several sessions:

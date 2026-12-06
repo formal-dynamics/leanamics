@@ -164,7 +164,7 @@ context = '''
 
 [Section 7.2, p. 32, just before Theorem 33:] As for the speed of convergence, this crucially depends on the spectrum of $P$. Note that, for every $t$, $P^t_{uv}$ is the probability that a random walk started at $u$ is at node $v$ after $t$ steps. The following result hold:
 '''
-notes = "The theorem title is shown in brackets. Kept as printed: the factor sqrt(d(v)/d(v)) (the library states sqrt(d(v)/d(u)), following Lovász's Theorem 5.1; averaging/FORMALIZATION_DIFFERENCES.md, AVG-1 item 2), 'The following result hold', and m = sum_v d(v) in the notation paragraph while pi(v) = d(v)/2m (FORMALIZATION_DIFFERENCES.md, AVG-1 item 5). The Survey states no hypothesis on G inside Theorem 33; the surrounding paragraph is about connected non-bipartite graphs. [L+93] is L. Lovász, Random walks on graphs: a survey (see the separate entry for its Theorem 5.1). Version and pages as in the averaging:def:avg entry of this file."
+notes = "The theorem title is shown in brackets. Kept as printed: 'The following result hold'. The library takes m = |E| (FORMALIZATION_DIFFERENCES.md, AVG-1 item 5). The Survey states no hypothesis on G inside Theorem 33; the surrounding paragraph is about connected non-bipartite graphs. [L+93] is L. Lovász, Random walks on graphs: a survey (see the separate entry for its Theorem 5.1). Version and pages as in the averaging:def:avg entry of this file."
 
 [[source]]
 items = ["averaging:lem:lambda-lt-one", "averaging:cor:avg-rate"]
@@ -193,7 +193,7 @@ context = '''
 [Section 7.2, Theorem 33 (Convergence time, see Theorem 5.1 of [L+93]), p. 32:] Let $\lambda = \max\{|\lambda_2(P)|, |\lambda_n(P)|\}$. For every $u, v \in V$ and for every $t \geqslant 0$ we have:
 \[ |P^t_{uv} - \boldsymbol{\pi}(v)| \leqslant \sqrt{\frac{d(v)}{d(v)}}\lambda^t. \]
 '''
-notes = "This is the Survey's only text on the rate of the averaging dynamics: it has no displayed bound for x^(t). averaging:lem:lambda-lt-one formalizes the first sentence (for connected graphs, averaging/FORMALIZATION_DIFFERENCES.md, AVG-1 item 6); averaging:cor:avg-rate ('Rate of the averaging dynamics' in averaging/README.md) is the consequence of Theorem 33 for x^(t) = P^t x^(0) that FORMALIZATION_DIFFERENCES.md (AVG-1 item 7) describes. Kept as printed in Theorem 33: sqrt(d(v)/d(v)) (see the entry of averaging:thm:lovasz). Version and pages as in the averaging:def:avg entry of this file. [L+93] is L. Lovász, Random walks on graphs: a survey."
+notes = "This is the Survey's only text on the rate of the averaging dynamics: it has no displayed bound for x^(t). averaging:lem:lambda-lt-one formalizes the first sentence (for connected graphs, averaging/FORMALIZATION_DIFFERENCES.md, AVG-1 item 6); averaging:cor:avg-rate ('Rate of the averaging dynamics' in averaging/README.md) is the consequence of Theorem 33 for x^(t) = P^t x^(0) that FORMALIZATION_DIFFERENCES.md (AVG-1 item 7) describes. Version and pages as in the averaging:def:avg entry of this file. [L+93] is L. Lovász, Random walks on graphs: a survey."
 
 [[source]]
 items = ["averaging:def:edge-matrix", "averaging:lem:edge-matrix"]

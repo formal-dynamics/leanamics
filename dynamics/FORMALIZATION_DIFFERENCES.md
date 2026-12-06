@@ -156,10 +156,7 @@ FND-5:
    `Ψ_min ≥ 1`, `Ψ₀ ≤ n`) and concludes `P(T ≤ τ') ≥ 1 − 1/n²` via AM–GM and `exp`. We state the
    generic bound `∏_{t<T}(1 − δ_t) Ψ₀ / Ψmin` (`(1 − δ)^T Ψ₀/Ψmin` for one kernel); the `exp`
    form follows from `Real.one_sub_le_exp_neg`-type lemmas. No hypothesis on `δ` is needed (if
-   `1 − δ_t < 0`, `hdrift` forces `Ψ ≡ 0`). Two signs of the printed text differ from the proof: the statement of
-   Lemma 2.4 reads `Pr(T ≤ τ') ≥ 1/n²` where its proof gives `1 − 1/n²`, which is what is used,
-   and its chain of inequalities ends with `exp(+∑ φ_i²/32n)` where `exp(−∑ φ_i²/32n)` is meant.
-   Neither affects the paper's results.
+   `1 − δ_t < 0`, `hdrift` forces `Ψ ≡ 0`).
 
 FND-7:
 

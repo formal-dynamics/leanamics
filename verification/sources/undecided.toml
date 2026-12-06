@@ -425,7 +425,7 @@ Finally, let us define the following ratio
 \]
 '''
 notes = '''
-Section 3.4 (afterbigbang.tex), label lem:lb_phase2; Lemma 6 in v1 and v2. As printed, the bound on C_1 uses md(\bar{c}) (LaTeX \mdist(\bar{c}), where the rest of the paper has \bar{\genc}), and the window on Q is printed as 2\gamma^2/md(\bar{\mathbf{c}}), without a factor n; the proof of the lemma works with the interval [n/2 - 2\gamma^2 n/md, n/2 + 2\gamma^2 n/md] (see the entry for (17)). Macros replaced: \genc -> \mathbf{c}, \ratio -> R, \rratio -> \Lambda, \m -> 1, \mdist -> \mathsf{md}, \genC -> \mathbf{C}. The bracketed summary of Table 1 in the context is not a quotation.
+Section 3.4 (afterbigbang.tex), label lem:lb_phase2; Lemma 6 in v1 and v2. The proof of the lemma works with the interval [n/2 - 2\gamma^2 n/md, n/2 + 2\gamma^2 n/md] (see the entry for (17)). Macros replaced: \genc -> \mathbf{c}, \ratio -> R, \rratio -> \Lambda, \m -> 1, \mdist -> \mathsf{md}, \genC -> \mathbf{C}. The bracketed summary of Table 1 in the context is not a quotation.
 '''
 
 [[source]]
@@ -551,7 +551,7 @@ $\Lambda(\mathbf{c}) := \frac{ R(\mathbf{c} )^2 }{ \mathsf{md}(\mathbf{c}) }$
 \end{align}
 '''
 notes = '''
-In the proof of Lemma 6 (afterbigbang.tex), label eq:q_not_too_below_nhalf; the paper's eqnarray environments are written as align, with the number shown by \tag. The omitted text ([...]) is the sentence "Observe that function f(q) = q^2 + (n-q)^2 has a minimum for q = n/2, so for any q >= n/2 + 2\gamma^2 n/md it holds that f(q) >= f(n/2 + 2\gamma^2 n/md)." As printed, the computation uses \sum_j c_j^2 = c_1^2 md(\bar{\mathbf{c}}), with the monochromatic distance of the initial configuration. The w.h.p. convention and the model are quoted in the entry for (16). Macros replaced: \medq -> \mu_{q}, \probc{X}{Y} -> \mathbf{P}\left(\left. X \;\right| Y \right), \genc -> \mathbf{c}, \mdist -> \mathsf{md}, \rratio -> \Lambda, \ratio -> R, \m -> 1. The bracketed summary of Table 1 is not a quotation.
+In the proof of Lemma 6 (afterbigbang.tex), label eq:q_not_too_below_nhalf; the paper's eqnarray environments are written as align, with the number shown by \tag. The omitted text ([...]) is the sentence "Observe that function f(q) = q^2 + (n-q)^2 has a minimum for q = n/2, so for any q >= n/2 + 2\gamma^2 n/md it holds that f(q) >= f(n/2 + 2\gamma^2 n/md)." The w.h.p. convention and the model are quoted in the entry for (16). Macros replaced: \medq -> \mu_{q}, \probc{X}{Y} -> \mathbf{P}\left(\left. X \;\right| Y \right), \genc -> \mathbf{c}, \mdist -> \mathsf{md}, \rratio -> \Lambda, \ratio -> R, \m -> 1. The bracketed summary of Table 1 is not a quotation.
 '''
 
 [[source]]

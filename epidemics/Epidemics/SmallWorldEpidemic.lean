@@ -15,7 +15,7 @@ threshold the percolation graph has only components of `O(log n)` nodes (`swg_su
 
 * `SWG(n, c/n)`: `swg_reedFrost_subcritical` (Theorem 2.4, claim 2: below `p* − ε`);
 * `3-SWG(n)`: `swg3_reedFrost_subcritical` (Theorem 2.5, claim 2, with the threshold `1/2` of
-  Theorem 2.2; the paper's v3 repeats the `SWG(n, c/n)` threshold there).
+  Theorem 2.2).
 -/
 
 namespace Epidemics

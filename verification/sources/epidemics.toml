@@ -1258,7 +1258,7 @@ The double exponential shrinking conditions state that
 The next lemma gives that with good probability, $y(\varepsilon)$ is at least the \emph{target} value $E(\varepsilon)/2$.
 [Appendix B.5.2, p. 37, after Lemma 49:] We also assume that $\alpha< \tfrac1{2\ell}$ so that $q=n^{-\Theta(1)}$.
 '''
-notes = "Two lemmas in one entry; labels added. Lemma 39 is on p. 32 (exponential shrinking, lower bound), Lemma 49 on p. 37 (double exponential shrinking, lower bound). Lemma 39 reads 'For any u > gn', as printed. The equation number of E_0(u) (label eq:def-E0-lower-expshr) is not shown here. Macros replaced: \\Pr -> \\mathbb{P}, \\Expect -> \\mathbb{E}, \\N -> \\mathbb{N}, \\R -> \\mathbb{R}, \\eps -> \\varepsilon. The doc comments cite 'Lemma 39 for push' and 'Lemma 49 for pull / push-pull'; the library's one-round bounds are explicit versions for the instances."
+notes = "Two lemmas in one entry; labels added. Lemma 39 is on p. 32 (exponential shrinking, lower bound), Lemma 49 on p. 37 (double exponential shrinking, lower bound). The equation number of E_0(u) (label eq:def-E0-lower-expshr) is not shown here. Macros replaced: \\Pr -> \\mathbb{P}, \\Expect -> \\mathbb{E}, \\N -> \\mathbb{N}, \\R -> \\mathbb{R}, \\eps -> \\varepsilon. The doc comments cite 'Lemma 39 for push' and 'Lemma 49 for pull / push-pull'; the library's one-round bounds are explicit versions for the instances."
 
 [[source]]
 item = "epidemics:thm:rumor-lower-final-push"
@@ -1375,7 +1375,7 @@ The double exponential shrinking conditions state that
 [p. 38:] There exists $J = \log_\ell \ln n + O(1)$ such that $\varepsilon_J > n^{-\alpha}$.
 As before, we say that the process is in phase $j$ if the fraction $\varepsilon$ of uninformed nodes is in $]\varepsilon_{j+1}, \varepsilon_j]$.
 '''
-notes = "Two lemmas in one entry; labels added. Lemma 42 (p. 33) is untitled and unlabelled in the source; Lemma 50 is on p. 38. 'the number of informed nodes is in [u_{j+1}, u_j[' (the u_j count uninformed nodes) and 'non-decreasing' are as printed; Lemma 39 reads 'For any u > gn', as printed. The observation giving J for the double exponential phases is unnumbered. Macros replaced: \\Pr -> \\mathbb{P}, \\Expect -> \\mathbb{E}, \\N -> \\mathbb{N}, \\eps -> \\varepsilon. The library item is a round-by-round lower envelope for any observable of a Markov kernel (the 'round-by-round form' of these lemmas), plus two joining tools that have no counterpart here."
+notes = "Two lemmas in one entry; labels added. Lemma 42 (p. 33) is untitled and unlabelled in the source; Lemma 50 is on p. 38. The observation giving J for the double exponential phases is unnumbered. Macros replaced: \\Pr -> \\mathbb{P}, \\Expect -> \\mathbb{E}, \\N -> \\mathbb{N}, \\eps -> \\varepsilon. The library item is a round-by-round lower envelope for any observable of a Markov kernel (the 'round-by-round form' of these lemmas), plus two joining tools that have no counterpart here."
 
 # ---------------------------------------------------------------------------------------------
 # Cooper, Radzik, Rivera, arXiv:1602.05768v2.

@@ -247,8 +247,8 @@ namespace `Crn.ApproxMajority`).
    paper assumes strong connectivity). The paper's "probability at least `1/2`" needs convergence
    with probability 1, which is stated separately (`tendsto_event_unanimous`,
    `half_le_absorbProb_majority`) on connected graphs.
-6. **The rule of [AAE08].** Eq. (1) of the paper does not list the case of a blank initiator and a
-   non-blank responder; as in [AAE08] it leaves both states unchanged. The CRN-1 model
+6. **The rule of [AAE08].** A blank initiator and a non-blank responder leave both states
+   unchanged, as in [AAE08]. The CRN-1 model
    `ApproxMajority.network` draws a uniform reaction and is observed on counts, so it cannot be
    run on a graph agentwise; we use the one-way rule on its species and prove that its effective
    transitions are exactly the reactions of `network`.
@@ -486,8 +486,7 @@ is the case `g x _ = f x`.
    same encounter (Stabilisation Stage 2). This saves the `k` bits of `c`: `2^k · 8^k = 2^(4k)`
    states. The protocol is the `k`-fold iteration of `Protocol.drive` (level `m` holds the stages
    `k − 1, …, k − m`), so that the proof of Theorem 7 is an induction on levels, each step being the
-   composition theorem plus the duel lemma. Stage `k − 1` uses `P₂` with constant colours (the paper
-   writes `P₁(k − 1)` in Stabilisation Stage 1 and `P₂(k − 1)` in the proof; both work). Ties are
+   composition theorem plus the duel lemma. Stage `k − 1` uses `P₂` with constant colours. Ties are
    broken in favour of the lexicographically largest label, bit `0` first and `−1 < 1`: this is the
    paper's own specification (Section 5: "the colour with the latest in the lexicographical order
    label") and what its protocol does (Stabilisation Stage 2: on a tie the agents with `c[i] = 1`
@@ -508,22 +507,15 @@ is the case `g x _ = f x`.
 
 ### Details of the source
 
-Theorems 3, 6 and 7 are formalized as stated; the following records where the formalization reads
-or completes the paper's text.
+Theorems 3, 6 and 7 are formalized as stated; the following records how the formalization reads
+the paper's text.
 
-* **Fig. 4 and the rules of Section 3.** The prose rules of Section 3 are formalized. The table of
-  Fig. 4 differs from them in five entries. Four give the same weights (`[2]` meeting `[−1]` gives
-  `[1], ⟨1⟩` instead of `[1], [0]`, symmetrically for `[−2]`, `[1]`). For the initiator `[1]`
-  meeting the responder `[0]`, the table gives `(⟨1⟩, [1])` and the text `([1], ⟨1⟩)`; the
-  formalization uses the text, which preserves Invariant 2 (`|w(s_a) − c_a| ≤ 1`). With the table's
-  entry, an agent of colour `−1` in state `[0]` (reachable, e.g. after `[−1]` meets `[1]`) would
-  get `[1]`, and a later change of its colour to `1` would call for a state `[3]`.
+* **The rules of Section 3.** The prose rules of Section 3 are formalized.
 * **A third invariant in Section 3.** In the tie case ("the last entity that reached state
   `[0]`"), the final argument of Section 3 uses that every group contains a strong state.
-  Invariants 1 and 2 alone do not give this (colours all `0` with states `⟨1⟩, ⟨−1⟩` satisfy them
-  and never change), so `DynInv` states it as a third invariant and proves that it holds initially
-  and is preserved (an interaction never removes the last strong state, and a colour change makes
-  a state strong). The conclusion of Section 3 is then as in the paper.
+  `DynInv` states this as a third invariant, besides Invariants 1 and 2, and proves that it holds
+  initially and is preserved (an interaction never removes the last strong state, and a colour
+  change makes a state strong). The conclusion of Section 3 is then as in the paper.
 * **Section 5.2 (uniqueness) is not formalized.** Section 5.2 adds a bit `c'` meant to inform all
   agents whether the most frequent colour is unique. Rule (2) sets the bit `c'` of a potential
   winner to `1` when it sees a tie, and only losers can reset it (rule (4)). Read literally, a tie
@@ -533,9 +525,6 @@ or completes the paper's text.
   then keeps changing (rules (3) and (4)). So on this input the rules as printed do not bring `c'`
   to a stable value. A formal treatment of Section 5.2 would need a variant of these rules; it is
   left out. Section 5.1 and Theorem 7 do not depend on Section 5.2.
-* **Indices in the proofs of Theorems 6 and 7.** The formal proofs read "let `i > k − 1`" in the
-  proof of Theorem 7 as `i < k − 1`, and "instances of `P`", "`P(2)`" and "`l(i)`" in the proof of
-  Theorem 6 as `P₁`, `P₂` and `l[i]`.
 
 ### Proof route
 

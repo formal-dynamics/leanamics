@@ -244,8 +244,8 @@ then a colour dies per phase), with: Lemma 3.2 for a finite horizon, with a one-
 bound in place of Lemma B.1 (no optional stopping); the strong Markov property at the hitting
 time of the symmetry-breaking stage, where the paper evaluates at a fixed time; Equation (3) near
 the uniform configuration from the Paley–Zygmund inequality instead of the Central Limit
-Theorem; and the threshold `16 √(j n log n)` and floor `240 j² log n` in Lemmas 3.3 and 3.4,
-which keep the per-round union bound of Lemma 3.4 small for every `j`. The statements assume
+Theorem; and the threshold `16 √(j n log n)` and floor `240 j² log n` in Lemmas 3.3 and 3.4.
+The statements assume
 `C k³ log n ≤ n`, which `k ≤ n^{1/3−ε}` implies for large `n`. These choices do not affect the
 paper's results. Details:
 [FORMALIZATION_DIFFERENCES.md](FORMALIZATION_DIFFERENCES.md#7-3-majority-with-many-opinions-manyopinions-roadmap-maj-12-a)

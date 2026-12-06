@@ -19,9 +19,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 /-- **Lemma 2.1 of BGKM16** (two opinions, one round of the lazy voter on `G`). If the minority
 side `s_t` of the configuration `s` is nonempty, then
 `𝔼[Ψ(S_{t+1}) | S_t = s_t] ≤ Ψ(s_t) - ∑_{u ∈ s_t} λ_u d_u / (32 Ψ(s_t)³)`.
-The paper prints the sum over all vertices `u ∈ V`; its proof bounds the sum over `s_t`, which is
-what the proof of Lemma 2.2 uses, and is the form formalized here (with the sum over all vertices
-the inequality does not hold on the star `K_{1,15}`, see `FORMALIZATION_DIFFERENCES.md`, §5.1). -/
+The sum is over the minority side `s_t`, the form that the proof of Lemma 2.2 uses
+(`FORMALIZATION_DIFFERENCES.md`, §5.1). -/
 theorem potential_drift (hd : ∀ v, 0 < G.degree v) (s : Config V Bool)
     (hs : (minority G s).Nonempty) :
     (transition (lazyNeighbor G hd)).apply (potential G) s ≤

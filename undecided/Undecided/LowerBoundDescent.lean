@@ -15,11 +15,9 @@ that they can be iterated over `O(log n)` rounds):
   `Q' ≥ n/2 - 2γ² n / D` (`Q` cannot jump over the window around `n/2`).
 
 Differences from the paper (see `FORMALIZATION_DIFFERENCES.md`):
-* the window is `|Q - n/2| ≤ 2γ² n / md(c̄)`, the interval used in the paper's proof (the
-  statement prints `2γ² / md(c̄)`);
-* the formal proof of (17) uses the bound `∑ⱼ cⱼ² ≤ maxⱼ cⱼ · (n - q) ≤ maxⱼ cⱼ · n` (the paper
-  writes `∑ⱼ cⱼ² = c₁² md(c̄)` with the initial monochromatic distance), which gives (17) for
-  every `γ ≥ 1`;
+* the window is `|Q - n/2| ≤ 2γ² n / md(c̄)`, the interval used in the paper's proof;
+* the formal proof of (17) uses the bound `∑ⱼ cⱼ² ≤ maxⱼ cⱼ · (n - q) ≤ maxⱼ cⱼ · n`, which gives
+  (17) for every `γ ≥ 1`;
 * the bound is kept for **every** colour (`maxCount`), not only the initial plurality;
 * the round `t̄` is deterministic here (it depends only on `n`, `Λ(c̄)` and `md(c̄)`), and the
   colours stay below `γ n / md(c̄)` at **every** round up to `t̄`, not only at `t̄`: this is what

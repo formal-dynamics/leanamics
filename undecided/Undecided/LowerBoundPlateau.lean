@@ -14,13 +14,11 @@ configuration is a real parameter `D ≤ k` (as `md(c̄) ≤ k`, `md_le_card`).
 
 Differences from the paper (see `FORMALIZATION_DIFFERENCES.md`):
 * the bound is kept for **every** colour (`maxCount`): the proof bounds `∑ⱼ cⱼ²` and uses
-  `c_m ≥ (n - q)/k`, which hold for the largest colour, not for a fixed colour `m`;
-* the growth factor is `1 + (4γ² + 2γ + 1)/D` (the paper has `1 + (2γ(γ + 1) + 1)/D`): from
-  `|q - n/2| ≤ 2γ² n / D` the term `2δ/n` in `µ_m = (1 + (2δ + c_m)/n) c_m` is at most `4γ²/D`;
-* the lower bound on `E[Q' - n/2]` is `-(4γ/3) n / D` (the paper has `-(4/9) n / D`), from
-  `∑ⱼ cⱼ² ≤ maxⱼ cⱼ · (n - q)`; it stays inside the window for `γ ≥ 1`, hence the hypothesis
-  `γ ≥ 1` (for `γ < 1/2` the window is left in one round from configurations with many equal
-  colours).
+  `c_m ≥ (n - q)/k`, which hold for the largest colour;
+* the growth factor is `1 + (4γ² + 2γ + 1)/D`: from `|q - n/2| ≤ 2γ² n / D` the term `2δ/n` in
+  `µ_m = (1 + (2δ + c_m)/n) c_m` is at most `4γ²/D`;
+* the lower bound on `E[Q' - n/2]` is `-(4γ/3) n / D`, from `∑ⱼ cⱼ² ≤ maxⱼ cⱼ · (n - q)`; it
+  stays inside the window for `γ ≥ 1`, hence the hypothesis `γ ≥ 1`.
 -/
 
 namespace Undecided.Plurality

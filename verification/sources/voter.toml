@@ -400,7 +400,7 @@ Let $s_t$ denote the set having the smaller volume, i.e., $s_t = v^{(0)}_t$ if $
 For $u\in v^{(0)}_t$, $\lambda_{u,t}$ is the number of neighbours of $u$ in $V\setminus v^1(t)$ and for $u\in v^{(1)}_t$, $\lambda_{u,t}$ is the number of neighbours of $u$ in $V\setminus v^{(0)}_t$; $d_u$ is the degree of $u$ (the degrees do not change over time).
 [...] We define $$\Psi(S_{t}) = \sqrt{\operatorname{vol}(S_t)}.$$
 '''
-notes = "Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t+1} -> \\Psi(S_{t+1}), \\potfixed{t} -> \\Psi(s_{t}), \\de -> d, \\vol -> \\operatorname{vol}. The equation label and a LaTeX comment inside the display are dropped. Kept as printed: the sum over all u in V in the statement (the last line of the proof, p. 6, has the sum over u in v^{(0)}, the minority side; see voter/FORMALIZATION_DIFFERENCES.md, Section 5.1), and 'v^1(t)' in the definition of lambda_{u,t}. The conductance form formalized by Voter.potential_drift_conductance is inequality (4) in the proof of Lemma 2.2 (next entry)."
+notes = "Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t+1} -> \\Psi(S_{t+1}), \\potfixed{t} -> \\Psi(s_{t}), \\de -> d, \\vol -> \\operatorname{vol}. The equation label and a LaTeX comment inside the display are dropped. The conductance form formalized by Voter.potential_drift_conductance is inequality (4) in the proof of Lemma 2.2 (next entry)."
 
 [[source]]
 item = "voter:lem:bgkm-21"
@@ -441,7 +441,7 @@ For $u\in v^{(0)}_t$, $\lambda_{u,t}$ is the number of neighbours of $u$ in $V\s
 [Lemma 2.1, p. 5:] Assume $s_t\not= \emptyset$ and $\kappa=2$. Then
 $$\mathbf{E}[\Psi(S_{t+1}) \mid S_t=s_t] \leq \Psi(s_{t}) - \frac{\sum_{u \in V} \lambda_{u,t}\cdot d_u}{32\cdot (\Psi(s_{t}))^3}.$$
 '''
-notes = "This is the first part of the proof of Lemma 2.2, not a numbered result; the item's Voter.potential_drift_conductance is 'the display at the start of the proof of Lemma 2.2' (voter/FORMALIZATION_DIFFERENCES.md, Section 5.1). Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t+1} -> \\Psi(S_{t+1}), \\potfixed{t} -> \\Psi(s_{t}), \\de -> d, \\dmin -> d_{min}, \\vol -> \\operatorname{vol}; \\ref{lem:technical-st} rendered as 2.1 and the numbered equation as an unnumbered display ending in (4), as the PDF prints it. LaTeX comments dropped. Kept as printed: the middle term with the sum over all u in V."
+notes = "This is the first part of the proof of Lemma 2.2, not a numbered result; the item's Voter.potential_drift_conductance is 'the display at the start of the proof of Lemma 2.2' (voter/FORMALIZATION_DIFFERENCES.md, Section 5.1). Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t+1} -> \\Psi(S_{t+1}), \\potfixed{t} -> \\Psi(s_{t}), \\de -> d, \\dmin -> d_{min}, \\vol -> \\operatorname{vol}; \\ref{lem:technical-st} rendered as 2.1 and the numbered equation as an unnumbered display ending in (4), as the PDF prints it. LaTeX comments dropped."
 
 [[source]]
 item = "voter:lem:indep"
@@ -579,7 +579,7 @@ We define $$\Psi(S_{t}) = \sqrt{\operatorname{vol}(S_t)}.$$
 $\Pr\left(T \leq \tau' \right) \geq 1/n^2.$
 In particular, if the graph is static with conductance $\phi$, then $\Pr\big(T \leq \frac{96\cdot n\log n}{\phi^2 }\big) \geq 1-1/n^2$.
 '''
-notes = "The entry quotes the multiplicative potential drop and the bounds on Psi from the proof of Lemma 2.4. Not a numbered result: the item formalizes steps of the proof of Lemma 2.4 (voter/README.md: 'BGKM16 Lemma 2.4 (multiplicative drift)'). The first display is at the bottom of p. 8, the rest on p. 9. The first omission [...] is the recursion with the arithmetic-geometric mean step, the second the display (6). Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t} -> \\Psi(S_{t}), \\potfixed{t} -> \\Psi(s_{t}), \\vol -> \\operatorname{vol}. Kept as printed: plain E in 'E[\\Psi(s_{t})]' (bold E elsewhere), and the printed statement of Lemma 2.4 with '\\geq 1/n^2' in its first claim (see voter/FORMALIZATION_DIFFERENCES.md, Section 5.5). The paper does not state the base of log. Same numbering in v1."
+notes = "The entry quotes the multiplicative potential drop and the bounds on Psi from the proof of Lemma 2.4. Not a numbered result: the item formalizes steps of the proof of Lemma 2.4 (voter/README.md: 'BGKM16 Lemma 2.4 (multiplicative drift)'). The first display is at the bottom of p. 8, the rest on p. 9. The first omission [...] is the recursion with the arithmetic-geometric mean step, the second the display (6). Macros replaced: \\Exp -> \\mathbf{E}, \\pot{t} -> \\Psi(S_{t}), \\potfixed{t} -> \\Psi(s_{t}), \\vol -> \\operatorname{vol}. Kept as printed: plain E in 'E[\\Psi(s_{t})]' (bold E elsewhere). The paper does not state the base of log. Same numbering in v1."
 
 # ---------------------------------------------------------------------------------------------
 # Kanade, Mallmann-Trenn, Sauerwald, SODA 2019 (arXiv:1611.02460v4)

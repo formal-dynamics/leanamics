@@ -108,8 +108,11 @@ lake build             # verifies every proof in that project
 
 ## Checking statements against their sources
 
-Lean checks the proofs, not whether a statement says what its source says. To record that a
-person compared a Lean statement (or definition) with the paper, run, from the repository root,
+Lean checks the proofs, not whether a statement says what its source says. The authors checked
+by hand the model definitions and the statements of the main results against their sources, those
+of the eight fixed-statement runs included; the statements of auxiliary lemmas and of the
+dictionary's correspondences were not checked by hand. To record that a person compared a Lean
+statement (or definition) with the paper, run, from the repository root,
 
 ```bash
 python3 scripts/check_statements.py --next          # the next unchecked item

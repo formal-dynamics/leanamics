@@ -67,22 +67,7 @@ majority", "from majority to almost all", "the last step") and proves the
 theorem in three sentences, without Lemma A.4. It handles the two points above
 (its phases switch on `c_1 ≥ 2n/3`, and its per-color failure probability is
 `1/n³`). The formalization keeps the SPAA proof, which was closer to a
-step-by-step formal argument; the points of v3 that a formalization would have
-to argue differently are:
-
-* **An intermediate inequality.** The proof of "from plurality to
-  majority" uses `μ_1 - μ_j ≥ (c_1 - c_j)(1 + c_1/(3n))` for every `j ≠ 1`.
-  Read literally for colors with few nodes, it does not hold: for `c = (n/3 + s, n/3, n/3 - s, 0)`
-  and `j = 4`, `μ_1 - μ_4 = c_1(1 + s/n - 2s²/n²)`, which is below
-  `c_1(1 + 1/9)` whenever `s < n/9`. The lemma's conclusion (stated with
-  `s(c)` instead of `c_1 - c_j`) holds as stated, because `μ` is increasing in
-  `c_j` and so `μ_1 - μ_j ≥ μ_1 - μ_2`.
-* **Constants.** One constant `α` plays two roles: the Chernoff
-  width that gives failure probability `1/n³`, and the constant in the bias
-  hypothesis. The step `2α√(2c_1 log n)/(c_1 - c_j) ≤ √(c_1/n)/(12√λ)` uses
-  the second as `24√2` times the first. Theorem 3.8 is stated with
-  `24√(2λ n log n)` while Corollaries 3.10–3.12 use `22`. These constants do not
-  affect the asymptotic results.
+step-by-step formal argument.
 
 ## 3. Lower bounds (Section 4)
 
@@ -120,11 +105,8 @@ otherwise:
   `x* = (2 - Δ_b)/(4 - Δ_r - Δ_b)`, and which color eventually wins depends on
   how it leaves that point. This case needs an argument beyond the
   supermartingale one, and the formalization leaves it open (`theorem_4_8_a`
-  states the two remaining alternatives). Also, `(1 - ε)n ≤ 5n/8` gives
-  `ε ≥ 3/8` where the text has `5/8`; both are `> 1/4`, as the proof needs.
-* **Lemma 4.10 (uniform property)** is proved in the paper in brief form: it treats
-  `δ_r = 1` with `(δ_g, δ_b) ∈ {(3,2), (4,1)}` (the case `(5,0)` is not written out) and concludes
-  that `r` "will not converge" by iterating a one-round estimate. The Lean
+  states the two remaining alternatives).
+* **Lemma 4.10 (uniform property).** The Lean
   proof covers every non-uniform triple (some color has `δ ≤ 1` because the
   three counts sum to `6`) and writes the iteration out in full: while `r` has at
   most `2n/5` nodes its count contracts by `0.97` in expectation, a chain
@@ -404,24 +386,14 @@ Main theorem (`AnyStartMain.lean`, Section 3 and Appendix A.7; `AnyStartAsymptot
    `C n^{3/4} log^{7/8} n` rounds) are `anyStart_asymptotics`, through `log y ≤ y^{1/4}` and
    `log^{1/8} y ≤ y^{1/24}` for large `y`.
 
-### 6.5 Remarks on the sources
+### 6.5 Choices in the formalization
 
-* **The number of colours at the end of Phase 1 of Theorem 4.** Appendix A.7 applies Lemma 3 with
-  `k = n^{1/4}`, which gives `O((n/k) log n) = O(n^{3/4} log n)` rounds for Phase 1, rather than
-  `O(n^{3/4} log^{7/8} n)` (the overview of the two phases at the start of Section 3 says the
-  same, "Voter reaches `O(n^{1/4})` colors in `O(n^{3/4} log^{7/8} n)` rounds", although its
-  heading names `n^{1/4} log^{1/8} n` colours). The balanced choice is `k = n^{1/4} log^{1/8} n`:
-  then Phase 1 takes `O(n^{3/4} log^{7/8} n)` rounds and Phase 2 takes
-  `O(k³ log^{1/2} n) = O(n^{3/4} log^{7/8} n)` rounds (and `k ≤ n^{1/3 − ε}` for `ε < 1/12` and
-  `n` large), as the heading of Section 3 suggests. With this choice the proof gives Theorem 4 as
-  stated; this is the form formalized (`phase1Colours`).
-* Equation (7) is stated without a range in Section 3.2, but its proof (Appendix A.6) covers only
-  `x > 100`, where the intermediate bound `⌈x/2⌉ ⌊x/4⌋/n ≥ x²/(10n)` is used (for small `x`, such
-  as `x = 7`, that intermediate bound is not available). The paper treats constant `k` by a
-  separate argument, so Lemma 3 is unaffected, and Equation (7) itself holds for every `x ≥ 2`
-  (`walk_drift_paper`).
-* Lemma 2's text says "the time Voter needs to reach consensus" while its display is about `T^κ`
-  for every `κ`; the display is what is formalized.
+* **The number of colours at the end of Phase 1 of Theorem 4** is `k = n^{1/4} log^{1/8} n`
+  (`phase1Colours`), as in the heading of Section 3: then Phase 1 takes `O(n^{3/4} log^{7/8} n)`
+  rounds and Phase 2 takes `O(k³ log^{1/2} n) = O(n^{3/4} log^{7/8} n)` rounds (and
+  `k ≤ n^{1/3 − ε}` for `ε < 1/12` and `n` large).
+* Equation (7) is formalized for every `x ≥ 2` (`walk_drift_paper`).
+* Lemma 2 is formalized in the form of its display, for `T^κ` and every `κ`.
 
 ### 6.6 Numerical checks
 
@@ -560,11 +532,10 @@ Theorem 3.1 (`ManyOpinionsMain.lean`).
    `C k³ log n ≤ n` for a constant `C`, which is what the proofs use and is implied by
    `k ≤ n^{1/3 − ε}` for `n ≥ N(ε)`; `bcnpt16Phase2_of_pos` recovers the paper's form.
 3. **Threshold `16 √(j n log n)`** instead of `√(j n log n)` in Lemmas 3.3 and 3.4, and the floor
-   `C j² log n` of Lemma 3.4 with an explicit large `C`: the proof of Lemma 3.4 needs them (see the
-   remarks on the sources). Lemma 3.3 keeps its order of magnitude, `O(j² √(log n))` rounds.
-4. **Hitting form of Lemma 3.3.** The paper states that at time `t = O(j² √(log n))` some colour
-   is below the threshold with probability at least `1/2`; its proof only shows that the threshold
-   is hit by time `t`. `symmetry_breaking` is stated as the hitting probability, and the phase
+   `C j² log n` of Lemma 3.4 with an explicit large `C`, so that each round of Lemma 3.4 fails with
+   probability at most `1/n²` (§7.5). Lemma 3.3 keeps its order of magnitude, `O(j² √(log n))` rounds.
+4. **Hitting form of Lemma 3.3.** `symmetry_breaking` is stated as the probability that the
+   threshold is hit by time `t = O(j² √(log n))`, and the phase
    lemma applies Lemmas 3.4 and 3.5 at the hitting time (`hitProb_mul_le_event`, the strong Markov
    property, proved by induction on `t` without stopping times). `BrokenSymmetry` also counts the
    death of a colour (the paper's minimum is over the initial colours, so a dead colour has
@@ -574,8 +545,8 @@ Theorem 3.1 (`ManyOpinionsMain.lean`).
    one-step form (`min_count_overshoot`): from a configuration where every colour is above
    `n/j − 16 √(j n log n)`, one round puts a colour below `n/j − 64 √(j n log n)` with
    probability at most `1/n²`; this is the overshoot hypothesis of difference 1.
-6. **Phase probability `1/5`** instead of `1/4`: the paper multiplies the probabilities `1/2` of
-   Lemmas 3.3 and 3.5; the formal bound also accounts for the failure probability `1/n` of Lemma 3.4.
+6. **Phase probability `1/5`**: the formal bound multiplies the probabilities `1/2` of
+   Lemmas 3.3 and 3.5 and accounts for the failure probability `1/n` of Lemma 3.4.
 7. **Time windows.** Lemma 3.4 ("within `O(j log n)` rounds, `O(j² log n)` w.h.p.") is stated at
    every time `C j log n ≤ t ≤ n`, with failure probability `1/n`; Lemma 3.5 at every
    `t ≥ C j log n` (a dead colour stays dead).
@@ -631,41 +602,20 @@ Theorem 3.1 (`ManyOpinionsMain.lean`).
    `consensus_many_opinions` (and in `bcnpt16Phase2_of_pos`, whose threshold `N(ε)` is not
    explicit).
 
-### 7.5 Remarks on the sources
+### 7.5 Choices in the formalization
 
-* **Threshold and floor in the proof of Lemma 3.4.** At the threshold `c_i = n/j − √(j n log n)`
-  of the statement, the one-round Chernoff bound of Appendix B (Equation (7)) only gives failure
-  probability `exp(−log n / 12) = n^{−1/12}`. The gap `n/j − c_i` grows by a factor at most
-  `1 + 1/(2j)` per round, so during the first `j/10` rounds each per-round bound is still at least
-  `n^{−1/10}`, and the iterated union bound is larger than `1` as soon as `j ≥ 20 n^{1/10}` (which
-  `j ≤ n^{1/3 − ε}` allows). The same happens at the other end of the schedule: near the floor
-  `c_i = j² log n` the exponent of Equation (7) is again about `log n / 12`. With the threshold
-  `16 √(j n log n)` and the floor `C j² log n` for a large `C` (`dropping_stage1` takes `C = 240`)
-  each round fails with probability at most `1/n²`; Lemma 3.3 reaches the larger threshold within
-  the same `O(j² √(log n))` rounds and the floor is still `O(j² log n)`, so Theorem 3.1 is
-  unaffected. Numerically, on the paper's own schedule with `n = 10^15`, `j = 1000`, the sum of the
-  per-round bounds is about `46` with the paper's constants and below `10^{−200}` with `16` and
-  `240`. What matters is the per-round union bound itself, not the constant of Equation (7): with
-  the exact binomial tails of one round in place of Equation (7), the sum along the paper's
-  schedule is still about `0.09`, `0.31` and `0.51` for
-  `(n, j) = (10^12, 100), (10^15, 1000), (10^18, 5000)`, far above `1/n`, and grows with `j`.
+* **Threshold and floor in Lemmas 3.3 and 3.4.** The formal statements use the threshold
+  `16 √(j n log n)` and the floor `C j² log n` for a large `C` (`dropping_stage1` takes
+  `C = 240`), so that each round fails with probability at most `1/n²`; Lemma 3.3 reaches this
+  threshold within `O(j² √(log n))` rounds, and the floor is `O(j² log n)`.
 * **The standing hypothesis `j³ log n = O(n)` in Lemma 3.3.** The formal statement includes it,
-  as Lemmas 3.4 and 3.5 do in the paper. The proof uses `ĉ_m ≥ n/(2j)` whenever
-  `ĉ_m > n/j − √(j n log n)`, and when `j³ log n > n` the threshold `n/j − √(j n log n)` is
-  negative, so the event `∃ i : C_i^{(t)} ≤ n/j − √(j n log n)` is empty and has probability `0`.
-* **The last step of the proof of Lemma 3.3.** The bound
-  `P(∀ i : C_i^{(t)} ≥ n/j − √(j n log n)) ≤ P(τ > t)` compares an event at a fixed time with the
-  hitting time; the formalization states the lemma for the hitting time and composes it in
-  Theorem 3.1 by the strong Markov property at `τ` (difference 4 in the statements). Also, the
-  bound that Lemma 3.2 gives (with `m = √(j n log n)` and `λ = ε √n / j^{3/2}`) is
-  `𝔼[τ] ≤ (2α/ε) j² √(log n)`, where the text has `𝔼[τ] < j² √(log n)`; the order is the same.
-* **The proof of Lemma B.1.** The factorization
-  `P(∧_s C_𝕞^{(s)} > θ) = ∏_s P(C_𝕞^{(s)} > θ | C_𝕞^{(s−1)} > θ)` treats `C_𝕞` as a Markov chain,
-  while it is a function of the configuration. The formal proof uses the one-step overshoot bound
-  of difference 1 instead, which does not need this factorization.
+  as Lemmas 3.4 and 3.5 do in the paper.
+* **Lemma 3.3 for the hitting time.** The formalization states the lemma for the hitting time and
+  composes it in Theorem 3.1 by the strong Markov property at `τ` (difference 4 in the
+  statements); the bound that Lemma 3.2 gives is `𝔼[τ] ≤ (2α/ε) j² √(log n)`.
+* **Lemma B.1.** The formal proof uses the one-step overshoot bound of difference 1.
 * **The probability of a phase in the proof of Theorem 3.1** is `1/4 − O(1/n)` once the failure
-  probability of Lemma 3.4 is included, rather than `1/4` (difference 6); any positive constant
-  suffices, so Theorem 3.1 is unaffected.
+  probability of Lemma 3.4 is included (difference 6); any positive constant suffices.
 
 ### 7.6 Numerical checks
 
