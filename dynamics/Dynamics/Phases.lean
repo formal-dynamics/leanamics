@@ -6,9 +6,9 @@ import Dynamics.Drift
 A finite Markov chain that, from every state of `Aᵢ`, stays in `Aᵢ` with
 probability `≥ 1 - ε` and moves into the smaller set `Aᵢ₊₁` with
 probability `≥ 1 - ν`, reaches the innermost set `A_T` within `ℓ T` steps
-except with probability `T (ℓ ε + ν^ℓ)`. This is Lemma A.4 of Becchetti,
+except with probability `T (ℓ ε + ν^ℓ)`. This is Lemma A.5 of Becchetti,
 Clementi, Natale, Pasquale, Silvestri, Trevisan, *Simple dynamics for
-plurality consensus* (SPAA 2014); its proof is omitted there.
+plurality consensus* (SPAA 2014, numbered as in arXiv:1310.2858v2).
 
 The proof works phase by phase with the survival observable `outside B`
 (the indicator of having left `B`): within `ℓ` steps the chain leaves `Aᵢ`
@@ -160,7 +160,7 @@ lemma iterate_outside_le_of_move (K : Dynamics.Kernel α) {A B : Set α} (hBA : 
           rw [pow_succ]
           linarith
 
-/-- **Lemma A.4 (nested phases).** Let `A₁ ⊇ A₂ ⊇ ⋯ ⊇ A_T` be such that
+/-- **Lemma A.5 (nested phases).** Let `A₁ ⊇ A₂ ⊇ ⋯ ⊇ A_T` be such that
 from every state of `Aᵢ` the chain stays in `Aᵢ` with probability
 `≥ 1 - ε`, and for `i < T` moves into `Aᵢ₊₁` with probability `≥ 1 - ν`.
 Then from any state of `A₁`, after `ℓ T` steps the chain lies in `A_T` with

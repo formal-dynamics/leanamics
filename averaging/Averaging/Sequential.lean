@@ -2,7 +2,7 @@ import Averaging.SequentialMatrix
 
 /-! # Averaging in the random sequential model: the expected step matrix
 
-Section 7.2 of Becchetti, Clementi, Natale, *Consensus Dynamics: An Overview*, SIGACT News
+Section 7.2 of Becchetti, Clementi, Natale, *Consensus Dynamics: An Overview*, SIGACT News, numbered as in the HAL preprint hal-02507613v1
 51(1), 2020 (the Survey), equations (2)–(5), after Boyd, Ghosh, Prabhakar, Shah, *Randomized
 gossip algorithms*, IEEE Trans. Inf. Theory 52(6), 2006 (BGPS06).
 

@@ -4,8 +4,8 @@ import Dynamics.Distribution
 /-!
 # Helper lemmas for the Chernoff bounds
 
-Auxiliary results for `Dynamics.Chernoff` (roadmap FND-3, Mitzenmacher–Upfal, Theorems 4.4
-and 4.5 with Exercise 4.7). The proof is the textbook one: Markov's inequality applied to
+Auxiliary results for `Dynamics.Chernoff` (roadmap FND-3, the multiplicative Chernoff bounds of
+Mitzenmacher–Upfal). The proof is the textbook one: Markov's inequality applied to
 `exp (t X)`, the moment-generating function of `X = ∑ᵢ Xᵢ` factors over the independent
 coordinates, each `{0,1}`-valued factor is `1 + pᵢ (eᵗ - 1) ≤ exp (pᵢ (eᵗ - 1))`, and then
 `t = log (1 + δ)` (upper tail) or `t = log (1 - δ)` (lower tail).

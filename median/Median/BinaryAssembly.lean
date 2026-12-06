@@ -9,7 +9,7 @@ import Dynamics.Scalar
 probability at least `1 - 128/n`.
 
 The chain runs through nested phases (`Dynamics.Kernel.nested_phases`, the
-paper's Lemma A.4), `A 1 ⊇ … ⊇ A T` with `T = T₁ + T₂ + 1` phases of `ℓ = 4`
+nested-phases lemma, Lemma A.5 of Becchetti et al., arXiv:1310.2858v2), `A 1 ⊇ … ⊇ A T` with `T = T₁ + T₂ + 1` phases of `ℓ = 4`
 rounds, per-round failure `ε = n⁻²` and per-move failure `ν = n^{-1/2}`
 (whose fourth power is `n⁻²` again):
 

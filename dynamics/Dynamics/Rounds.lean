@@ -63,7 +63,7 @@ variable {S R : Type*} [Fintype R] [Nonempty R]
 and, for every `t < T`, one round from any state of `G t` misses `G (t + 1)`
 with probability at most `p`, then after `T` rounds it lies outside `G T` with
 probability at most `T p`. This is the union bound over rounds used by lower
-bounds such as Theorem 4.2 of Becchetti et al. (SPAA 2014). -/
+bounds such as Theorem 4.2 of Becchetti et al. (SPAA 2014, numbered as in arXiv:1310.2858v2). -/
 theorem expList_escape (step : S → R → S) {p : ℝ} (hp : 0 ≤ p) :
     ∀ (T : ℕ) (G : ℕ → Set S) (x : S), x ∈ G 0 →
       (∀ t < T, ∀ y ∈ G t,

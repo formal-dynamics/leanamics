@@ -10,7 +10,7 @@ binary median rule), a mean field in the sense of `Dynamics.Kernel.MeanField` (p
 `plurality` and `median`), and the deterministic recursion of two models of other fields (rows
 `three-majority` and `two-choices` of the cross-field dictionary):
 
-* **Conformist transmission** (Boyd and Richerson 1985, Eq. 7.1). A naive individual samples three
+* **Conformist transmission** (Boyd and Richerson 1985). A naive individual samples three
   models and acquires a variant held by 3, 2, 1, 0 of them with probability `1`, `2/3 + D/3`,
   `1/3 - D/3`, `0` (`conformistTable`). If the models are independent and each holds the variant
   with probability `p`, the variant is acquired with probability `p + D p (1 - p)(2p - 1)`
@@ -56,7 +56,7 @@ theorem majorityMap_one_sub (p : ℝ) : majorityMap (1 - p) = 1 - majorityMap p 
 
 /-! ### Conformist transmission -/
 
-/-- **Conformist transmission** (Boyd and Richerson 1985, Eq. 7.1): the frequency `p` of a
+/-- **Conformist transmission** (Boyd and Richerson 1985): the frequency `p` of a
 variant becomes `p + D p (1 - p)(2p - 1)` in the next generation, `D` measuring the strength of
 conformism. -/
 def conformistMap (D p : ℝ) : ℝ := p + D * p * (1 - p) * (2 * p - 1)
@@ -74,7 +74,7 @@ theorem conformistTable_eq (D : ℝ) (j : Fin 4) :
     conformistTable D j = D * (if 2 ≤ (j : ℕ) then 1 else 0) + (1 - D) * ((j : ℕ) / 3) := by
   fin_cases j <;> simp [conformistTable] <;> ring
 
-/-- **Boyd and Richerson's Eq. 7.1 from the table.** If the three models are independent and
+/-- **Boyd and Richerson's recursion from the table.** If the three models are independent and
 each holds the variant with probability `p`, so that the number of holders among them has the law
 `Bin(3, p)`, the variant is acquired with probability `p + D p (1 - p)(2p - 1)`. -/
 theorem conformistMap_eq_expect (D p : ℝ) (h0 : 0 ≤ p) (h1 : p ≤ 1) :

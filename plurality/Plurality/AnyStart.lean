@@ -8,7 +8,7 @@ import Dynamics.Hitting
 
 Binary 3-Majority reaches consensus from **any** configuration, including the perfectly balanced
 one, within `O(log n)` rounds with high probability (Becchetti, Clementi, Natale, *Consensus
-dynamics: an overview*, SIGACT News 2020, §4 Case 3, where the argument is given for the binary
+dynamics: an overview*, SIGACT News 2020, numbered as in the HAL preprint hal-02507613v1, §4 Case 3, where the argument is given for the binary
 median dynamics of Doerr, Goldberg, Minder, Sauerwald, Scheideler, SPAA 2011).
 
 The gap `s = |I| - (n - |I|)` evolves in two stages.
@@ -17,7 +17,7 @@ The gap `s = |I| - (n - |I|)` evolves in two stages.
   gap is too weak for step-by-step concentration. Instead, by the variance of one round, the gap
   jumps to order `√n` with constant probability (`jump_near_balance`), and above that it grows by
   a constant factor except with probability exponentially small in its size (`growth_far`). The
-  hitting-time bound of Doerr et al. (Claim 2.9, `Dynamics.Kernel.drift_hitting_log`), applied
+  hitting-time bound of Doerr et al. (`Dynamics.Kernel.drift_hitting_log`), applied
   to `X = ⌊|s| / (√n / 100)⌋`, then shows that `|s|` reaches `22 √(3 n log n)` within
   `O(log n)` rounds except with probability `1/n`.
 * **Vanishing bias** (`majority3_vanishing_bias`). From a gap `22 √(3 n log n)`, consensus
@@ -406,7 +406,7 @@ theorem majority3_symmetry_breaking : ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) [NeZe
     40 ≤ Real.log n → ∀ (I₀ : Finset (Fin n)) (t : ℕ), C * Real.log n ≤ t →
       1 - 1 / (n : ℝ)
         ≤ (binKernel n).hitProb (fun I => 22 * √(3 * n * Real.log n) ≤ |gap I|) t I₀ := by
-  /- The hitting-time bound of Doerr et al. (Claim 2.9) with `X = gapUnits`, `q = n`,
+  /- The hitting-time bound of Doerr et al. with `X = gapUnits`, `q = n`,
   `c₁ = 5/4`, `c₂ = 1/320000`, `c₃ = 9/64`, `c₄ = 1000`, `c₆ = 1`: `X` reaches `1000 log n`,
   that is `|s| ≥ 10 √n log n ≥ 22 √(3 n log n)`, within `C log n` rounds w.p. `1 - 1/n`. -/
   obtain ⟨C, hC, hdrift⟩ := Kernel.drift_hitting_log.{0} (c₁ := 5 / 4) (c₂ := 1 / 320000)

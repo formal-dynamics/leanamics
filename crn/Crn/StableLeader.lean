@@ -3,7 +3,7 @@ import Crn.StableInteract
 /-!
 # Leader protocols (CRN-3)
 
-The common shape of the threshold and remainder protocols of [AADFP06, proof of Lemma 5]. A
+The common shape of the threshold and remainder protocols of [AADFP06, proof of Lemma 11]. A
 state is a triple (leader bit, output bit, value `u ∈ V`). An encounter in which at least one
 agent is a leader makes the initiator the leader with value `q(u, u')` and the responder a
 non-leader with value `r(u, u')`, and sets both output bits to `t(q(u, u'))`; an encounter of

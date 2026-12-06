@@ -55,9 +55,8 @@ majority.
 
 Sources: Angluin, Aspnes, Diamadi, Fischer and Peralta, *Computation in networks of passively
 mobile finite-state sensors*, Distributed Computing 18 (2006) [AADFP06], §3 (model) and §4
-(Lemma 3 and Corollary 2: Boolean closure; Lemma 5: threshold and remainder predicates, Lemma 11
-in the authors' 2005 journal manuscript;
-Theorem 5: Presburger-definable predicates); Angluin, Aspnes, Eisenstat and Ruppert (2007)
+(numbered as in the authors' manuscript of 17 October 2005, http://www.cs.yale.edu/homes/aspnes/papers/podc04passive-dc.pdf: Lemma 6 and Corollary 7: Boolean closure; Lemma 11: threshold and remainder
+predicates; Theorem 12: Presburger-definable predicates); Angluin, Aspnes, Eisenstat and Ruppert (2007)
 [AAER07] for the reachability form of stable computation; Chen, Doty and Soloveichik,
 *Deterministic function computation with chemical reaction networks*, Natural Computing 13 (2014)
 [CDS14], §§2.1–2.2, for chemical reaction deciders, with the "every species votes" convention of
@@ -69,7 +68,7 @@ Angluin, Aspnes and Eisenstat (PODC 2006) [AAE06].
    equivalent (by AADFP06 Lemma 1, the configurations occurring infinitely often in a fair
    execution form a final strongly connected component); this equivalence is not formalized.
 2. **Populations of every size `n ≥ 1`, including a single agent.** AADFP06 do not state a lower
-   bound on the population size; the protocols of their Lemma 5 start every agent with output
+   bound on the population size; the protocols of their Lemma 11 start every agent with output
    bit `0` (input map `σᵢ ↦ (1, 0, aᵢ)`) and are designed for populations with at least two
    agents. With a single agent no encounter ever happens: under AADFP06's definitions this case is
    degenerate (no interaction, hence no computation). The formalization adopts the convention that
@@ -83,14 +82,14 @@ Angluin, Aspnes and Eisenstat (PODC 2006) [AAE06].
    standard populations (complete interaction graph on `Fin n`), symbol-count input convention.
    Not covered: general interaction graphs (stable computation on graphs is defined for CRN-4,
    below, and used there for majority only), input-output relations and functions, other output
-   conventions (AADFP06 Theorem 2), the integer-based input convention (Corollary 3).
-4. **Threshold direction.** AADFP06 Lemma 5(1) is `∑ aᵢ xᵢ < c` (`stablyComputable_threshold`,
+   conventions, the integer-based input convention.
+4. **Threshold direction.** AADFP06 Lemma 11(1) is `∑ aᵢ xᵢ < c` (`stablyComputable_threshold`,
    and the atom of `IsSemilinearPred`); the form `∑ aᵢ xᵢ ≥ c` is its negation, stated separately
    as `stablyComputable_le_sum`.
 5. **Remainder modulus `0 < m`** instead of AADFP06's `m ≥ 2` (a slight strengthening: `m = 1`
    gives the constant `true`), the natural hypothesis for `Int.ModEq`.
-6. **Theorem 5 for an inductive class.** AADFP06 Theorem 5 concerns Presburger-definable
-   predicates; its proof reduces them, by Presburger's quantifier elimination (their Theorem 4,
+6. **Theorem 12 for an inductive class.** AADFP06 Theorem 12 concerns Presburger-definable
+   predicates; its proof reduces them, by Presburger's quantifier elimination (their Theorem 10,
    cited without proof), to Boolean combinations of threshold, equality and remainder predicates.
    Here `IsSemilinearPred` is defined as the Boolean combinations of threshold and remainder
    predicates (equalities are conjunctions of two thresholds, as in the paper's proof). That this

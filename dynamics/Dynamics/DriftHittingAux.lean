@@ -1,7 +1,7 @@
 import Dynamics.DriftHittingStop
 
 /-!
-# Helpers for the hitting-time bound (Claim 2.9 of Doerr et al., SPAA 2011)
+# Helpers for the hitting-time bound (the hitting-time claim of Doerr et al., SPAA 2011)
 
 The proof of `Dynamics.Kernel.drift_hitting` (the paper states the claim without proof) applies the geometric drift
 bound `one_sub_hitProb_le_of_drift` to a potential `V = g ∘ X` off the target (`V = 0` on it):
@@ -209,7 +209,7 @@ variable {α : Type*} [Fintype α]
 
 /-- **One step of the potential.** Let `V = g ∘ X` off the target `L ≤ X` and `V = 0` on it,
 for a potential `g` as in `exists_potential`, and let the chain satisfy the hypotheses of
-Claim 2.9 below the target `L ≤ q`. Then `𝔼[V(X_{t+1}) | X_t = a] ≤ ρ g(X a)` from every state
+the hitting-time claim below the target `L ≤ q`. Then `𝔼[V(X_{t+1}) | X_t = a] ≤ ρ g(X a)` from every state
 `a` below the target. At a low level the step goes up by one with probability at least
 `p ≤ min c₃ (1 - e^{-c₂})` (by the escape hypothesis at `0`, by growth at `X a ≥ 1`); at a
 high level growth fails with probability at most `e^{-c₂ X a}`. -/

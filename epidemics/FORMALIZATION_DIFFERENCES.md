@@ -51,7 +51,7 @@ Sources: T. G. Kurtz, *Solutions of ordinary differential equations as limits of
 Markov processes*, J. Appl. Probab. 7 (1970) 49–58 (cited without a theorem number); N. Wormald,
 *The differential equation method for random graph processes and greedy algorithms*, Lectures
 on Approximation and Randomized Algorithms (1999) 73–155, Theorem 5.1; K. Azuma, Tôhoku Math. J.
-19 (1967); W. Hoeffding, JASA 58 (1963), Theorem 2.
+19 (1967); W. Hoeffding, JASA 58 (1963).
 
 1. **Discrete time (uniformization) instead of the continuous-time chain.** The stochastic SIR
    chain (`S + I → 2I` at rate `β S I / N`, `I → R` at rate `γ I`) is a continuous-time Markov

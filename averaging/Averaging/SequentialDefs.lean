@@ -5,7 +5,7 @@ import Dynamics.Uniform
 /-! # Averaging in the random sequential model: definitions
 
 Definitions for the expected-matrix identities of roadmap AVG-1: Becchetti, Clementi, Natale,
-*Consensus Dynamics: An Overview*, SIGACT News 51(1), 2020 (the Survey), Section 7.2,
+*Consensus Dynamics: An Overview*, SIGACT News 51(1), 2020, numbered as in the HAL preprint hal-02507613v1 (the Survey), Section 7.2,
 equations (2)–(5), after Boyd, Ghosh, Prabhakar, Shah, *Randomized gossip algorithms*,
 IEEE Trans. Inf. Theory 52(6), 2006 (BGPS06). In each step one edge is selected and its two
 endpoints replace their values by their average (`Averaging(δ)` of Definition 31 with

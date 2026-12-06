@@ -11,7 +11,7 @@ Their partial sums `M_k = incrementSum step D x (l.take k)` form a martingale, a
   `P(∃ k ≤ n, M_k ≥ λ) ≤ exp(-λ² / (2 n c²))`
 
 (K. Azuma, *Weighted sums of certain dependent random variables*, Tôhoku Math. J. 19, 1967;
-W. Hoeffding, J. Amer. Statist. Assoc. 58, 1963, Theorem 2 for the independent case), in the
+W. Hoeffding, J. Amer. Statist. Assoc. 58, 1963, for the independent case), in the
 maximal form obtained from Ville's (Doob's) maximal inequality for the exponential supermartingale
 `exp(θ M_k - k θ² c² / 2)`.
 
@@ -266,7 +266,7 @@ theorem expList_exp_incrementSum_le (step : σ → R → σ) {D : σ → R → �
     rw [he, expList_const_mul]
     exact mul_le_mul_of_nonneg_left (ih _) (exp_pos _).le
 
-/-- **Maximal Azuma–Hoeffding inequality** (Azuma 1967; Hoeffding 1963, Theorem 2, for independent
+/-- **Maximal Azuma–Hoeffding inequality** (Azuma 1967; Hoeffding 1963, for independent
 summands). If the increments have zero mean over a uniform round, `avg (D y) = 0`, and are bounded,
 `|D y a| ≤ c`, then over `n` i.i.d. uniform rounds the martingale
 `M_k = incrementSum step D x (l.take k)` reaches `λ ≥ 0` at some step `k ≤ n` with probability at

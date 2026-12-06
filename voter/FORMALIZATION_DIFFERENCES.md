@@ -243,7 +243,7 @@ Files: [`MeetingRounds.lean`](Voter/MeetingRounds.lean), [`Meeting.lean`](Voter/
 [`MeetingTime.lean`](Voter/MeetingTime.lean), [`MeetingConsensus.lean`](Voter/MeetingConsensus.lean);
 for the plain walk (§4.3) [`PlainCover.lean`](Voter/PlainCover.lean),
 [`PlainMeeting.lean`](Voter/PlainMeeting.lean), [`PlainConsensus.lean`](Voter/PlainConsensus.lean).
-Further sources: Becchetti, Clementi, Natale, *Consensus dynamics: an overview*, SIGACT News
+Further sources: Becchetti, Clementi, Natale, *Consensus dynamics: an overview*, SIGACT News, numbered as in the HAL preprint hal-02507613v1
 51(1), 2020 (the "survey"); Kanade, Mallmann-Trenn, Sauerwald, *On coalescence time in graphs*,
 SODA 2019 (arXiv:1611.02460); Cooper, Elsässer, Ono, Radzik, SIAM J. Discrete Math. 2013.
 

@@ -2,7 +2,7 @@ import Averaging.RateGap
 
 /-! # Rate of convergence of the averaging dynamics
 
-Theorem 33 of Becchetti, Clementi, Natale, *Consensus Dynamics: An Overview*, SIGACT News
+Theorem 33 of Becchetti, Clementi, Natale, *Consensus Dynamics: An Overview*, SIGACT News, numbered as in the HAL preprint hal-02507613v1
 51(1), 2020 (the Survey), Section 7.2, which is Theorem 5.1 of Lovász, *Random walks on graphs:
 a survey*, 1993. For the random walk `P = D⁻¹A` with stationary distribution `π(v) = d(v) / 2m`
 and `λ = max {|λ₂(P)|, |λₙ(P)|}`,

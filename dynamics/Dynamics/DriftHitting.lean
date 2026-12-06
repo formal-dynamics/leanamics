@@ -3,10 +3,10 @@ import Dynamics.DriftHittingAux
 /-!
 # A hitting-time bound for chains with multiplicative growth
 
-Claim 2.9 of Doerr, Goldberg, Minder, Sauerwald, Scheideler, *Stabilizing consensus with the
-power of two choices*, SPAA 2011 (its proof is omitted there). It is the symmetry-breaking step
+The hitting-time claim of Doerr, Goldberg, Minder, Sauerwald, Scheideler, *Stabilizing consensus
+with the power of two choices*, SPAA 2011 (its proof is omitted there; Lemma 8 of the 2009 version, Dagstuhl Seminar Proceedings 09371, states it with time `O(log m)` and probability `1 − m⁻²`). It is the symmetry-breaking step
 of the binary median (2-Choices) dynamics from an almost balanced configuration, see Becchetti,
-Clementi, Natale, *Consensus dynamics: an overview*, SIGACT News 2020, §4 Case 3, where it is
+Clementi, Natale, *Consensus dynamics: an overview*, SIGACT News 2020, numbered as in the HAL preprint hal-02507613v1, §4 Case 3, where it is
 applied to `X = ⌊s / (γ √n)⌋` (`s` the bias) with `q = ⌊(n / 2) / (γ √n)⌋`.
 
 Let `X` be an observable of a finite chain with values in `{0, …, q}`. Suppose that from every
@@ -27,8 +27,8 @@ namespace Dynamics.Kernel
 
 universe u
 
-/-- **Hitting-time bound** (Claim 2.9 of Doerr, Goldberg, Minder, Sauerwald, Scheideler,
-SPAA 2011). Let `c₁ > 1` and `c₂, c₃, c₄, c₆ > 0`. There is `c₅ > 0` such that the following holds
+/-- **Hitting-time bound** (the hitting-time claim of Doerr, Goldberg, Minder, Sauerwald,
+Scheideler, SPAA 2011; cf. Lemma 8 of the 2009 version). Let `c₁ > 1` and `c₂, c₃, c₄, c₆ > 0`. There is `c₅ > 0` such that the following holds
 for every finite chain `K` and observable `X` with values in `{0, …, q}` such that the target
 `c₄ log q` is at most `q`. Suppose that from every state `a` below the target, the next state `b`
 has `X b ≥ min (c₁ X a) q` with probability at least `1 - exp (-c₂ X a)`, and that from every
@@ -121,7 +121,7 @@ theorem drift_hitting {c₁ c₂ c₃ c₄ c₆ : ℝ} (hc₁ : 1 < c₁) (hc₂
   rw [Real.rpow_def_of_pos hqpos, show Real.log q * -c₆ = -(c₆ * Real.log q) by ring]
   linarith
 
-/-- **Hitting-time bound, `O(log q)` form** (Claim 2.9 of Doerr, Goldberg, Minder, Sauerwald,
+/-- **Hitting-time bound, `O(log q)` form** (the hitting-time claim of Doerr, Goldberg, Minder, Sauerwald,
 Scheideler, SPAA 2011, with the term `log_{c₁} (c₄ log q)` absorbed into the constant). Under the
 hypotheses of `drift_hitting`, there is `C > 0`, depending on `c₁, c₂, c₃, c₄, c₆` only, such that
 `X` reaches `c₄ log q` within any `t ≥ C log q` steps with probability at least `1 - q^{-c₆}`. -/

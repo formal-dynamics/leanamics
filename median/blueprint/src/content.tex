@@ -24,10 +24,10 @@ Kling, Mallmann-Trenn and Natale, PODC 2017).
 \section{The model}\label{sec:dgmss-median}
 This section, the four following ones and the one against an adaptive adversary formalize
 Doerr, Goldberg, Minder, Sauerwald and Scheideler, \emph{Stabilizing consensus with the power of
-two choices} (SPAA 2011). Claim~2.9 of the paper, a hitting-time lemma, is formalized in the
+two choices} (SPAA 2011). The paper's hitting-time claim is formalized in the
 shared \texttt{dynamics} package, with two points made explicit there: the target $c_4\log q$ is
 at most $q$, and $c_5$ also depends on $c_1,c_2,c_3$
-(\href{../../../dynamics/FORMALIZATION_DIFFERENCES.md#hitting-time-lemma-drifthitting-maj-8-doerr-et-al-spaa-2011-claim-29}{details}).
+(\href{../../../dynamics/FORMALIZATION_DIFFERENCES.md#hitting-time-lemma-drifthitting-maj-8-doerr-et-al-spaa-2011}{details}).
 \begin{definition}[Median dynamics]\label{def:median}
 \lean{Median.med3,Median.Config,Median.Round,Median.step,Median.run,Median.ones,Median.Consensus,Median.notConsensus,Median.kernel}\leanok
 Values lie in a linear order. In a round every node samples two nodes uniformly at random
@@ -124,7 +124,7 @@ consensus either. Take a union bound over the $m-1$ thresholds above the minimum
 \lean{Median.median_consensus_any}\leanok\uses{thm:binary-any,thm:of-binary}
 There is a constant $C>0$ such that, whenever $\log n\ge C$, from every configuration with values
 in a linear order (any number of distinct values) all nodes agree after $\lceil C\log n\rceil$
-rounds except with probability at most $C/n$. This is Theorem~1 of the 2009 version of Doerr et al.\ (Theorem~1.1 of SPAA 2011) without the
+rounds except with probability at most $C/n$. This is Theorem~1 of the 2009 version of Doerr et al.\ without the
 adversary.
 \end{theorem}
 \begin{proof}\leanok
@@ -168,7 +168,7 @@ consensus on \texttt{true}, all nodes hold $v$; conclude with Theorem~\ref{thm:b
 There is a constant $C>0$ such that, whenever $\log n\ge C$: if the nodes hold $2k+1$ distinct
 values, each held by $n/(2k+1)$ nodes, and $C(2k+1)\sqrt{n\log n}\le n$, then the middle value is
 held by all nodes after $\lceil C(\log(2k+1)+\log\log n)\rceil$ rounds with probability at least
-$1-C/n$. This is the deterministic core of the odd case of Theorem~21 of the 2009 version of Doerr et al.\ (Theorem~4.1 of SPAA 2011).
+$1-C/n$. This is the deterministic core of the odd case of Theorem~21 of the 2009 version of Doerr et al.
 \end{theorem}
 \begin{proof}\leanok
 Both margins around the middle value equal $n/(2k+1)\ge C_0\sqrt{n\log n}$, and

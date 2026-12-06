@@ -9,7 +9,8 @@ are about the library `Plurality`, which formalizes
 There are two versions of the paper:
 
 * **SPAA**: Proceedings of SPAA 2014, pp. 247–256. Numbering in the library `Plurality` and in
-  its part of the blueprint follows this version.
+  its part of the blueprint follows [arXiv:1310.2858v2](https://arxiv.org/abs/1310.2858v2), the
+  arXiv version before the journal version.
 * **v3**: the journal version, [arXiv:1310.2858v3](https://arxiv.org/abs/1310.2858)
   (July 2015). Its upper-bound section is rewritten with different lemmas;
   its lower-bound section adds full proofs of Theorem 4.2 and a new Section 4.4.
@@ -56,7 +57,7 @@ Reasons:
 5. **Lemma 3.7** is stated without proof in SPAA and v3. The Lean proof uses Lemma 3.6
    with `s c_m ≥ n²/9` (first regime) and `s ≥ n - 2(n - c_m)` (second
    regime), the closed-form Chernoff upper tail, and Markov's inequality.
-6. **Lemma A.4** is stated without proof in SPAA (the journal version does not use it). The
+6. **Lemma A.5** (nested phases; the journal version does not use it). The
    Lean proof (`Dynamics.Kernel.nested_phases`) does not need the hypothesis
    `ε ≤ ν`.
 
@@ -64,7 +65,7 @@ Reasons:
 
 v3 replaces Lemmas 3.3–3.7 by three new lemmas ("from plurality to
 majority", "from majority to almost all", "the last step") and proves the
-theorem in three sentences, without Lemma A.4. It handles the two points above
+theorem in three sentences, without the nested-phases lemma (Lemma A.5). It handles the two points above
 (its phases switch on `c_1 ≥ 2n/3`, and its per-color failure probability is
 `1/n³`). The formalization keeps the SPAA proof, which was closer to a
 step-by-step formal argument.
@@ -125,7 +126,7 @@ otherwise:
 
 `Plurality/AnyStart.lean` proves that binary 3-majority reaches consensus from any configuration
 within `O(log n)` rounds with high probability. The source of the argument is Becchetti,
-Clementi, Natale, *Consensus dynamics: an overview* (SIGACT News 2020, §4, Case 3), which
+Clementi, Natale, *Consensus dynamics: an overview* (SIGACT News 2020, numbered as in the HAL preprint hal-02507613v1, §4, Case 3), which
 describes the symmetry breaking of Doerr, Goldberg, Minder, Sauerwald and Scheideler (SPAA 2011)
 for the binary median dynamics. The formal version differs as follows.
 

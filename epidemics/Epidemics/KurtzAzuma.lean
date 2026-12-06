@@ -19,7 +19,7 @@ open Dynamics
 
 variable {σ R : Type*} [Fintype R]
 
-/-- **Maximal Azuma–Hoeffding inequality** (Azuma 1967; Hoeffding 1963, Theorem 2, for independent
+/-- **Maximal Azuma–Hoeffding inequality** (Azuma 1967; Hoeffding 1963, for independent
 summands): `Dynamics.expList_azuma`, under its CRN-2 name. If the increments have zero mean over a
 uniform round, `avg (D y) = 0`, and are bounded, `|D y a| ≤ c`, then over `n` i.i.d. uniform rounds
 the martingale `M_k = incrementSum step D x (l.take k)` reaches `λ ≥ 0` at some step `k ≤ n` with

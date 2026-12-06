@@ -3,7 +3,7 @@ import Crn.StableInteract
 /-!
 # Parallel composition of population protocols (CRN-3)
 
-The protocol of the proof of [AADFP06, Lemma 3]: states `Q₁ × Q₂`, input `s ↦ (I₁ s, I₂ s)`,
+The protocol of the proof of [AADFP06, Lemma 6]: states `Q₁ × Q₂`, input `s ↦ (I₁ s, I₂ s)`,
 both components make their own transition in every encounter, and the output of `(p₁, p₂)` is
 `ξ(O₁ p₁, O₂ p₂)`. Every path of the composition projects to paths of both components
 (`reaches_fst`, `reaches_snd`), and a path of one component lifts to a path of the composition,
@@ -19,7 +19,7 @@ variable {X Q₁ Q₂ : Type*} {n : ℕ}
 namespace Protocol
 
 /-- Parallel composition of two protocols with output `ξ(O₁, O₂)` [AADFP06, proof of
-Lemma 3]. -/
+Lemma 6]. -/
 def prod (P₁ : Protocol X Q₁) (P₂ : Protocol X Q₂) (ξ : Bool → Bool → Bool) :
     Protocol X (Q₁ × Q₂) where
   input i := (P₁.input i, P₂.input i)
@@ -95,7 +95,7 @@ lemma lift_snd {c₂ d₂ : Fin n → Q₂} (h : P₂.Reaches c₂ d₂) (c : Fi
     · rw [prod_interact_fst]
       exact hd1.trans (reaches_interact _ e)
 
-/-- **[AADFP06, Lemma 3]** The parallel composition of protocols stably computing `φ` and `ψ`
+/-- **[AADFP06, Lemma 6]** The parallel composition of protocols stably computing `φ` and `ψ`
 stably computes `ξ(φ, ψ)`. -/
 theorem prod_stablyComputes [Fintype X] [DecidableEq X] {φ ψ : (X → ℕ) → Bool}
     (h₁ : P₁.StablyComputes φ) (h₂ : P₂.StablyComputes ψ) :

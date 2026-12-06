@@ -6,7 +6,7 @@ possibly itself) and adopts the majority color among them, or the first one if a
 The package has two libraries:
 
 * `Plurality`: plurality consensus after Becchetti, Clementi, Natale, Pasquale, Silvestri and
-  Trevisan (SPAA 2014), its upper and lower bounds, and two opinions from a vanishing bias and
+  Trevisan (SPAA 2014, numbered as in arXiv:1310.2858v2), its upper and lower bounds, and two opinions from a vanishing bias and
   from any configuration ([below](#plurality-consensus-library-plurality));
 * `ThreeMajority`: two opinions from a `3/5` majority, with its own elementary proof
   ([below](#two-opinions-from-a-35-majority-library-threemajority)); with any number of colours,
@@ -42,8 +42,9 @@ A Lean 4 + Mathlib formalization of
 
 > L. Becchetti, A. Clementi, E. Natale, F. Pasquale, R. Silvestri, L. Trevisan,
 > **Simple Dynamics for Plurality Consensus**, SPAA 2014,
-> [doi:10.1145/2612669.2612677](https://doi.org/10.1145/2612669.2612677);
-> journal version [arXiv:1310.2858](https://arxiv.org/abs/1310.2858).
+> [doi:10.1145/2612669.2612677](https://doi.org/10.1145/2612669.2612677); results are numbered as in
+> [arXiv:1310.2858v2](https://arxiv.org/abs/1310.2858v2); journal version
+> [arXiv:1310.2858v3](https://arxiv.org/abs/1310.2858v3).
 
 > **Theorem 3.8.** Let `λ ≥ 3`. If `m` is the unique plurality color,
 > `c_m ≥ n/λ` and the bias is at least `22 √(λ n log n)`, then all nodes
@@ -63,7 +64,7 @@ this as `≤ 130 λ log n` rounds with probability `≥ 1 - 143 λ log n / n`.
 | Lemmas 3.1, 3.2 | `lemma_3_1_a/b/c`, `lemma_3_2_a/b/c` | done |
 | Lemmas 3.3, 3.4, 3.5 | `lemma_3_3`, `lemma_3_4`, `lemma_3_5` | done |
 | Lemmas 3.6, 3.7 | `lemma_3_6`, `lemma_3_7_i`, `lemma_3_7_ii` | done |
-| Lemma A.4 | `Dynamics.Kernel.nested_phases` | done |
+| Lemma A.5 | `Dynamics.Kernel.nested_phases` | done |
 | Theorem 3.8 | `theorem_3_8`, `theorem_3_8_bigO` | done |
 | `k = 2` | `ThreeMajority.majority3_consensus_whp`, through the bridge `colorSet_run` | done |
 | `k = 2` from a vanishing bias (gap `22√(3 n log n)`, `≤ 390 log n` rounds) | `majority3_vanishing_bias` (Theorem 3.8 with `λ = 3`, stated for `ThreeMajority.run`) | done |
@@ -83,10 +84,10 @@ balanced one, has all nodes holding the same opinion after any `T ≥ C log n` r
 probability at least `1 - 1/n` (`majority3_any_start`: the same for `log n ≥ 40` with probability
 `1 - C log n / n`). The proof follows the symmetry-breaking argument of Doerr, Goldberg, Minder,
 Sauerwald and Scheideler (SPAA 2011) for the binary median dynamics, as described in Becchetti,
-Clementi, Natale, *Consensus dynamics: an overview* (SIGACT News 2020, §4, Case 3). Near balance
+Clementi, Natale, *Consensus dynamics: an overview* (SIGACT News 2020, numbered as in the HAL preprint hal-02507613v1, §4, Case 3). Near balance
 one round moves the gap to order `√n` with probability `9/64` (Paley-Zygmund,
 `jump_near_balance`), and above `√n` it grows by a constant factor except with exponentially small
-probability (Hoeffding, `growth_far`). The hitting-time bound of Doerr et al. (Claim 2.9, the core
+probability (Hoeffding, `growth_far`). The hitting-time bound of Doerr et al. (the core
 `Dynamics.Kernel.drift_hitting_log`) then shows that the gap reaches `22 √(3 n log n)` within
 `O(log n)` rounds with probability `1 - 1/n` (`majority3_symmetry_breaking`), after which
 `majority3_vanishing_bias` finishes. The constant `C` is not explicit, because the hitting-time

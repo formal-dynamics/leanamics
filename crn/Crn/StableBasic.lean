@@ -23,7 +23,8 @@ combinatorial form is the one of [AAER07] (see `FORMALIZATION_DIFFERENCES.md`).
 ## References
 
 * [AADFP06] D. Angluin, J. Aspnes, Z. Diamadi, M. J. Fischer, R. Peralta, *Computation in
-  networks of passively mobile finite-state sensors*, Distributed Computing 18 (2006).
+  networks of passively mobile finite-state sensors*, Distributed Computing 18 (2006); results are
+  numbered as in the authors' manuscript of 17 October 2005, http://www.cs.yale.edu/homes/aspnes/papers/podc04passive-dc.pdf.
 * [AAER07] D. Angluin, J. Aspnes, D. Eisenstat, E. Ruppert, *The computational power of
   population protocols*, Distributed Computing 20 (2007).
 -/

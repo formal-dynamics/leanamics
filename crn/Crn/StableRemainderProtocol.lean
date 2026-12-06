@@ -3,7 +3,7 @@ import Crn.StableLeader
 /-!
 # The remainder protocol (CRN-3)
 
-The protocol of [AADFP06, proof of Lemma 5(2)] for `∑ᵢ aᵢ xᵢ ≡ c (mod m)`, as a leader protocol
+The protocol of [AADFP06, proof of Lemma 11(2)] for `∑ᵢ aᵢ xᵢ ≡ c (mod m)`, as a leader protocol
 (`Leader.protocol`) with values in `ZMod m` (AADFP06 store `(u + u') mod m` in an integer field;
 the residues are the same). Input `i` starts with value `aᵢ mod m` and output bit
 `[aᵢ ≡ c]` (needed for a single agent, see `FORMALIZATION_DIFFERENCES.md`); a leader encounter
@@ -23,12 +23,12 @@ open Finset
 
 variable {X : Type*} [Fintype X]
 
-/-- The remainder protocol for `∑ᵢ aᵢ xᵢ ≡ c (mod m)` [AADFP06, proof of Lemma 5(2)]. -/
+/-- The remainder protocol for `∑ᵢ aᵢ xᵢ ≡ c (mod m)` [AADFP06, proof of Lemma 11(2)]. -/
 def protocol (a : X → ℤ) (c : ℤ) (m : ℕ) : Protocol X (Bool × Bool × ZMod m) :=
   Leader.protocol (fun i => (a i : ZMod m)) (· + ·) (fun _ _ => 0)
     (fun u => decide (u = (c : ZMod m)))
 
-/-- **[AADFP06, Lemma 5(2)]** The remainder protocol stably computes
+/-- **[AADFP06, Lemma 11(2)]** The remainder protocol stably computes
 `∑ᵢ aᵢ xᵢ ≡ c (mod m)`. -/
 theorem stablyComputes [DecidableEq X] (a : X → ℤ) (c : ℤ) (m : ℕ) :
     (protocol a c m).StablyComputes fun x => decide (∑ i, a i * (x i : ℤ) ≡ c [ZMOD m]) := by

@@ -6,11 +6,11 @@ import Mathlib.ModelTheory.Arithmetic.Presburger.Semilinear.Basic
 /-!
 # Semilinear predicates are stably computable (CRN-3, easy direction)
 
-[AADFP06, Theorem 5]: every Presburger-definable predicate on input counts is stably computable.
-Its proof applies Presburger's quantifier elimination [AADFP06, Theorem 4] to write the predicate
+[AADFP06, Theorem 12]: every Presburger-definable predicate on input counts is stably computable.
+Its proof applies Presburger's quantifier elimination [AADFP06, Theorem 10] to write the predicate
 as a Boolean combination of threshold and remainder predicates (equalities are conjunctions of
-two thresholds), which are stably computable [AADFP06, Lemma 5], and concludes by Boolean
-closure [AADFP06, Corollary 2].
+two thresholds), which are stably computable [AADFP06, Lemma 11], and concludes by Boolean
+closure [AADFP06, Corollary 7].
 
 We take the Boolean combinations of threshold and remainder predicates as the definition of the
 class (`IsSemilinearPred`) and prove that all of them are stably computable. That this class is
@@ -26,13 +26,13 @@ variable {X : Type*} [Fintype X]
 
 /-- The semilinear predicates on input counts, defined as the Boolean combinations of threshold
 predicates `∑ᵢ aᵢ xᵢ < c` and remainder predicates `∑ᵢ aᵢ xᵢ ≡ c (mod m)` [AADFP06, proof of
-Theorem 5]. By Presburger's quantifier elimination [AADFP06, Theorem 4] and Ginsburg–Spanier
-[AADFP06, Theorem 3] these are exactly the predicates whose truth sets are semilinear, that is,
+Theorem 12]. By Presburger's quantifier elimination [AADFP06, Theorem 10] and Ginsburg–Spanier
+[AADFP06, Theorem 8] these are exactly the predicates whose truth sets are semilinear, that is,
 Presburger-definable; only the inclusion `IsSemilinearPred.isSemilinearSet` is formalized. -/
 inductive IsSemilinearPred : ((X → ℕ) → Bool) → Prop
-  /-- Threshold predicates `∑ᵢ aᵢ xᵢ < c` [AADFP06, Lemma 5(1)]. -/
+  /-- Threshold predicates `∑ᵢ aᵢ xᵢ < c` [AADFP06, Lemma 11(1)]. -/
   | threshold (a : X → ℤ) (c : ℤ) : IsSemilinearPred (threshold a c)
-  /-- Remainder predicates `∑ᵢ aᵢ xᵢ ≡ c (mod m)`, `m > 0` [AADFP06, Lemma 5(2)]. -/
+  /-- Remainder predicates `∑ᵢ aᵢ xᵢ ≡ c (mod m)`, `m > 0` [AADFP06, Lemma 11(2)]. -/
   | remainder (a : X → ℤ) (c : ℤ) {m : ℕ} (hm : 0 < m) : IsSemilinearPred (remainder a c m)
   /-- Negation. -/
   | not {φ : (X → ℕ) → Bool} : IsSemilinearPred φ → IsSemilinearPred fun x => !φ x
@@ -68,7 +68,7 @@ theorem IsSemilinearPred.isSemilinearSet {φ : (X → ℕ) → Bool} (h : IsSemi
 
 variable [DecidableEq X]
 
-/-- **CRN-3, easy direction** [AADFP06, Theorem 5, with Lemma 5 and Corollary 2]: every Boolean
+/-- **CRN-3, easy direction** [AADFP06, Theorem 12, with Lemma 11 and Corollary 7]: every Boolean
 combination of threshold and remainder predicates is stably computable by a population
 protocol. -/
 theorem IsSemilinearPred.stablyComputable {φ : (X → ℕ) → Bool} (h : IsSemilinearPred φ) :

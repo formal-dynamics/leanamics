@@ -180,7 +180,7 @@ theorem StablyComputable.exists_network {φ : (X → ℕ) → Bool} (h : StablyC
 
 /-- **CRN-3** (roadmap, easy direction, for CRNs): every Boolean combination of threshold and
 remainder predicates is stably decided by a count-conserving bimolecular CRN [AADFP06,
-Theorem 5; CDS14, Theorem 2.1, "if" direction]. -/
+Theorem 12; CDS14, Theorem 2.1, "if" direction]. -/
 theorem IsSemilinearPred.exists_network {φ : (X → ℕ) → Bool} (h : IsSemilinearPred φ) :
     ∃ (S : Type) (_ : Fintype S) (_ : DecidableEq S) (N : Network S) (I : X ↪ S)
       (O : S → Bool), N.StablyComputes I O φ :=

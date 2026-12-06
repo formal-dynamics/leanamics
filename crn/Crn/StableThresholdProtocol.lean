@@ -3,7 +3,7 @@ import Crn.StableLeader
 /-!
 # The threshold protocol (CRN-3)
 
-The protocol of [AADFP06, proof of Lemma 5(1)] for `∑ᵢ aᵢ xᵢ < c`, as a leader protocol
+The protocol of [AADFP06, proof of Lemma 11(1)] for `∑ᵢ aᵢ xᵢ < c`, as a leader protocol
 (`Leader.protocol`). Values are integers in `[-s, s]` with `s = |c| + 1 + ∑ᵢ |aᵢ|`; input `i`
 starts with value `aᵢ`. A leader encounter gives the initiator the clamped sum
 `q(u, u') = max(-s, min(s, u + u'))` and the responder the rest `r(u, u') = u + u' - q(u, u')`,
@@ -103,11 +103,11 @@ lemma abs_le_bound (a : X → ℤ) (c : ℤ) (i : X) : -bound a c ≤ a i ∧ a 
 /-- The initial value `aᵢ` of input `i`. -/
 def init (a : X → ℤ) (c : ℤ) (i : X) : Val (bound a c) := ⟨a i, abs_le_bound a c i⟩
 
-/-- The threshold protocol for `∑ᵢ aᵢ xᵢ < c` [AADFP06, proof of Lemma 5(1)]. -/
+/-- The threshold protocol for `∑ᵢ aᵢ xᵢ < c` [AADFP06, proof of Lemma 11(1)]. -/
 def protocol (a : X → ℤ) (c : ℤ) : Protocol X (Bool × Bool × Val (bound a c)) :=
   Leader.protocol (init a c) (q _) (r _) (t _ c)
 
-/-- **[AADFP06, Lemma 5(1)]** The threshold protocol stably computes `∑ᵢ aᵢ xᵢ < c`. -/
+/-- **[AADFP06, Lemma 11(1)]** The threshold protocol stably computes `∑ᵢ aᵢ xᵢ < c`. -/
 theorem stablyComputes [DecidableEq X] (a : X → ℤ) (c : ℤ) :
     (protocol a c).StablyComputes fun x => decide (∑ i, a i * (x i : ℤ) < c) := by
   intro n hn ι C hC

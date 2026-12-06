@@ -254,7 +254,7 @@ and for $0<\delta<1$,
 The trials are $\{0,1\}$-valued observables of the coordinates of an independent
 product of distributions, independent biased coins (counting the heads in any
 subset), or the coordinates of one uniform round (Mitzenmacher--Upfal,
-\emph{Probability and Computing}, Theorems 4.4 and 4.5 with Exercise 4.7).
+\emph{Probability and Computing}).
 For identical Bernoulli$(p)$ coins, conditioning on one coin gives
 $\Pr(E)=p\,\Pr(E\mid\text{heads})+(1-p)\Pr(E\mid\text{tails})$, and the binomial tail
 $T(m,k)=\Pr(\text{at least $k$ heads among $m$ coins})$ satisfies
@@ -461,12 +461,13 @@ A dart is an adjacent ordered pair; the complete graph has $\binom n2$ edges, ea
 darts.
 \end{proof}
 \section{Hitting times}\label{sec:dgmss-hitting}
-This section formalizes Claim~2.9 of Doerr, Goldberg, Minder, Sauerwald and Scheideler,
-\emph{Stabilizing consensus with the power of two choices} (SPAA 2011), as
+This section formalizes the hitting-time claim of Doerr, Goldberg, Minder, Sauerwald and Scheideler,
+\emph{Stabilizing consensus with the power of two choices} (SPAA 2011; Lemma~8 of the 2009 version,
+Dagstuhl Seminar Proceedings 09371, states it with time $O(\log m)$ and probability $1-m^{-2}$), as
 Theorem~\ref{thm:drifthitting}. Compared with the claim, the hypothesis $c_4\log q\le q$ is added
 (the target is a possible value, which a non-asymptotic statement needs), and $c_5$ also depends
 on $c_1,c_2,c_3$
-(\href{../../FORMALIZATION_DIFFERENCES.md#hitting-time-lemma-drifthitting-maj-8-doerr-et-al-spaa-2011-claim-29}{details}).
+(\href{../../FORMALIZATION_DIFFERENCES.md#hitting-time-lemma-drifthitting-maj-8-doerr-et-al-spaa-2011}{details}).
 \begin{definition}[Hitting probability]\label{def:hitprob}
 \lean{Dynamics.Kernel.hitProb}\leanok\uses{def:kernel}
 $\mathrm{hitProb}(K,B,n)(a)=\Pr_a(\exists s\le n,\ X_s\in B)=\Pr_a(T_B\le n)$,
@@ -485,7 +486,7 @@ In the chain stopped on entering $B$, being outside $B$ at time $t$ is the
 event $T_B>t$; apply Theorem~\ref{thm:multdrift} to the stopped chain with
 $\delta=1-\rho$.
 \end{proof}
-\begin{theorem}[Hitting-time bound; Doerr, Goldberg, Minder, Sauerwald, Scheideler, SPAA 2011, Claim 2.9]\label{thm:drifthitting}
+\begin{theorem}[Hitting-time bound; Doerr, Goldberg, Minder, Sauerwald, Scheideler, SPAA 2011]\label{thm:drifthitting}
 \lean{Dynamics.Kernel.drift_hitting,Dynamics.Kernel.drift_hitting_log}\leanok
 \uses{lem:hitdrift}
 Let $c_1>1$ and $c_2,c_3,c_4,c_6>0$. There is $c_5>0$ such that for every
@@ -599,7 +600,7 @@ of heads is the sum of the $n$ indicators, each of mean $p$.
 \end{proof}
 \begin{definition}[The majority map and two recursions]\label{def:majority-map}
 \lean{Dynamics.majorityMap,Dynamics.conformistMap,Dynamics.conformistTable,Dynamics.galamMap}\leanok
-The majority map is $m(p)=3p^2-2p^3$. Conformist transmission (Boyd and Richerson, Eq.~7.1) is the
+The majority map is $m(p)=3p^2-2p^3$. Conformist transmission (Boyd and Richerson) is the
 recursion $p'=p+Dp(1-p)(2p-1)$: a naive individual whose three models include $j$ holders of a
 variant acquires it with probability $0$, $\frac13-\frac D3$, $\frac23+\frac D3$, $1$ for
 $j=0,1,2,3$. Galam's majority rule with groups of three is the recursion $P'=P^3+3P^2(1-P)$.

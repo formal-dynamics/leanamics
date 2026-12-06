@@ -15,7 +15,7 @@ The randomness of a round is exactly that of the binary development:
 samples per node, drawn uniformly. Multi-round expectations are
 `Dynamics.expList (Tgt3 n) T`, and `kernel f` is the same process as a
 finite Markov kernel (`Dynamics.Kernel.ofStep`), which is how the phase
-lemma `Dynamics.Kernel.nested_phases` (the paper's Lemma A.4) applies.
+lemma `Dynamics.Kernel.nested_phases` (the paper's Lemma A.5) applies.
 
 Section 4.2 of the paper compares 3-majority with an arbitrary deterministic
 3-input rule `f : Fin k → Fin k → Fin k → Fin k`, so the round is defined for

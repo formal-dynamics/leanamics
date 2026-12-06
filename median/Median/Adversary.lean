@@ -3,7 +3,7 @@ import Median.AdversaryMany
 /-! # Almost stable consensus against an adaptive adversary
 
 Doerr, Goldberg, Minder, Sauerwald and Scheideler, *Stabilizing consensus with the power of two
-choices* (2009 version: Theorems 2, 3 and 10; SPAA 2011: Theorem 1.1). Against an adversary that
+choices* (2009 version: Theorems 2, 3 and 10). Against an adversary that
 knows the history and recolours at most `F ≤ √n / C` nodes per round, the median rule reaches
 almost stable consensus within `O(log n)` rounds with high probability: from round
 `T₀ = ⌈C log n⌉` on, all but `C (F + log n)` nodes hold the same value, and keep holding it for
@@ -59,7 +59,7 @@ theorem binary_almost_stable : ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) [NeZero n], 
   exact ⟨C, hC, fun n _ hL F hF A hA x H => h n hL F hF x _ (runAdv_isAdvRun hA x) H⟩
 
 /-- **Almost stable consensus against an adaptive adversary** (the paper's main theorem with
-adversary: Theorem 1.1 of SPAA 2011, Theorems 2, 3 and 20 of the 2009 version). Let `S` be a set
+adversary: Theorems 2, 3 and 20 of the 2009 version). Let `S` be a set
 of `m` legal values containing the values of the configuration `x` (in the paper, the initial
 values; a larger `S` also covers a corruption before the first round). Against any adversary
 that knows the history, recolours at most `F ≤ √n / C` nodes per round and only writes values

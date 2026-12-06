@@ -3,7 +3,7 @@ import Averaging.Basic
 /-! # Rate of convergence of the averaging dynamics: definitions
 
 Definitions for the rate bound of roadmap AVG-1: Becchetti, Clementi, Natale, *Consensus
-Dynamics: An Overview*, SIGACT News 51(1), 2020 (the Survey), Section 7.2, Theorem 33, which
+Dynamics: An Overview*, SIGACT News 51(1), 2020, numbered as in the HAL preprint hal-02507613v1 (the Survey), Section 7.2, Theorem 33, which
 cites Lovász, *Random walks on graphs: a survey*, 1993, Theorem 5.1.
 
 * `walkMatrix`: the transition matrix `P = D⁻¹A` of the random walk (Survey, footnote 24);

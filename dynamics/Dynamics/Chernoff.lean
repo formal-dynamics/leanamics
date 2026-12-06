@@ -5,9 +5,9 @@ import Dynamics.Independent
 # Chernoff bounds for independent, non-identical Bernoulli trials
 
 Roadmap target FND-3. Source: M. Mitzenmacher and E. Upfal, *Probability and Computing*,
-Cambridge University Press, 2005, Section 4.2.1: Theorem 4.4, bound (4.1) (upper tail),
-Theorem 4.5, bounds (4.4) and (4.5) (lower tail), and Exercise 4.7 (the mean `μ = 𝔼X` may
-be replaced by any `μ_H ≥ μ` in the upper tail and any `μ_L ≤ μ` in the lower tail).
+Cambridge University Press, 2005: the multiplicative Chernoff bounds for the upper tail and for
+the lower tail, with the mean `μ = 𝔼X` replaced by any `μ_H ≥ μ` in the upper tail and any
+`μ_L ≤ μ` in the lower tail.
 
 Let `X = ∑ᵢ Xᵢ` be a sum of independent `{0,1}`-valued trials with `P(Xᵢ = 1) = pᵢ` and
 `μ = ∑ᵢ pᵢ`. For `μ_L ≤ μ ≤ μ_H`:
@@ -48,8 +48,8 @@ namespace Distribution
 
 /-! ### Independent `{0,1}`-valued observables on a product distribution -/
 
-/-- **Chernoff upper tail**, ratio form (Mitzenmacher–Upfal, Theorem 4.4, bound (4.1), with
-an upper bound `μH` on the mean as in Exercise 4.7): if `ω ~ independent P`, every `Y i` is
+/-- **Chernoff upper tail**, ratio form (Mitzenmacher–Upfal, with
+an upper bound `μH` on the mean): if `ω ~ independent P`, every `Y i` is
 `{0,1}`-valued and `∑ᵢ 𝔼[Y i] ≤ μH`, then for `δ > 0`,
 `P(∑ᵢ Y i (ω i) ≥ (1 + δ) μH) ≤ (e^δ / (1 + δ)^(1 + δ))^μH`. -/
 theorem chernoff_upper_ratio {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
@@ -64,8 +64,8 @@ theorem chernoff_upper_ratio {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fint
   refine h.trans_eq (congrArg exp ?_)
   ring
 
-/-- **Chernoff upper tail** (Mitzenmacher–Upfal, Theorem 4.4 and Exercise 4.7, in the
-closed form obtained from (4.1) by `log (1 + δ) ≥ 2δ / (2 + δ)`): if `ω ~ independent P`,
+/-- **Chernoff upper tail** (Mitzenmacher–Upfal, in the
+closed form obtained from the ratio form by `log (1 + δ) ≥ 2δ / (2 + δ)`): if `ω ~ independent P`,
 every `Y i` is `{0,1}`-valued and `∑ᵢ 𝔼[Y i] ≤ μH`, then for `δ > 0`,
 `P(∑ᵢ Y i (ω i) ≥ (1 + δ) μH) ≤ exp (-δ² μH / (2 + δ))`. -/
 theorem chernoff_upper {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
@@ -81,8 +81,8 @@ theorem chernoff_upper {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α
   have e : μH * -(δ ^ 2 / (2 + δ)) = -(δ ^ 2 * μH / (2 + δ)) := by ring
   linarith
 
-/-- **Chernoff lower tail**, ratio form (Mitzenmacher–Upfal, Theorem 4.5, bound (4.4), with
-a lower bound `μL` on the mean as in Exercise 4.7): if `ω ~ independent P`, every `Y i` is
+/-- **Chernoff lower tail**, ratio form (Mitzenmacher–Upfal, with
+a lower bound `μL` on the mean): if `ω ~ independent P`, every `Y i` is
 `{0,1}`-valued and `μL ≤ ∑ᵢ 𝔼[Y i]`, then for `0 < δ < 1`,
 `P(∑ᵢ Y i (ω i) ≤ (1 - δ) μL) ≤ (e^(-δ) / (1 - δ)^(1 - δ))^μL`. -/
 theorem chernoff_lower_ratio {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
@@ -97,8 +97,8 @@ theorem chernoff_lower_ratio {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fint
   refine h.trans_eq (congrArg exp ?_)
   ring
 
-/-- **Chernoff lower tail** (Mitzenmacher–Upfal, Theorem 4.5, bound (4.5), with a lower
-bound `μL` on the mean as in Exercise 4.7): if `ω ~ independent P`, every `Y i` is
+/-- **Chernoff lower tail** (Mitzenmacher–Upfal, closed form, with a lower
+bound `μL` on the mean): if `ω ~ independent P`, every `Y i` is
 `{0,1}`-valued and `μL ≤ ∑ᵢ 𝔼[Y i]`, then for `0 < δ < 1`,
 `P(∑ᵢ Y i (ω i) ≤ (1 - δ) μL) ≤ exp (-δ² μL / 2)`. -/
 theorem chernoff_lower {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
@@ -158,8 +158,7 @@ lemma independent_bernoulli_expect_exp_sum {ι : Type*} [Fintype ι] [DecidableE
   simp
   ring
 
-/-- **Chernoff upper tail for Bernoulli(`pᵢ`) coins**, ratio form (Mitzenmacher–Upfal,
-Theorem 4.4, bound (4.1), and Exercise 4.7): for independent coins `ω i ~ bernoulli (p i)`,
+/-- **Chernoff upper tail for Bernoulli(`pᵢ`) coins**, ratio form (Mitzenmacher–Upfal): for independent coins `ω i ~ bernoulli (p i)`,
 a finite set `S` of coins with `∑_{i ∈ S} pᵢ ≤ μH` and `δ > 0`, the number of heads in `S`
 satisfies `P(#heads ≥ (1 + δ) μH) ≤ (e^δ / (1 + δ)^(1 + δ))^μH`. -/
 theorem bernoulli_chernoff_upper_ratio {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -173,8 +172,8 @@ theorem bernoulli_chernoff_upper_ratio {ι : Type*} [Fintype ι] [DecidableEq ι
     (fun i b => by split_ifs <;> simp) hδ ((sum_bernoulli_expect p hp0 hp1 S).trans_le hμH)
   simpa only [sum_ite_mem_ite_eq_card] using h
 
-/-- **Chernoff upper tail for Bernoulli(`pᵢ`) coins** (Mitzenmacher–Upfal, Theorem 4.4 and
-Exercise 4.7, closed form via `log (1 + δ) ≥ 2δ / (2 + δ)`): for independent coins
+/-- **Chernoff upper tail for Bernoulli(`pᵢ`) coins** (Mitzenmacher–Upfal,
+closed form via `log (1 + δ) ≥ 2δ / (2 + δ)`): for independent coins
 `ω i ~ bernoulli (p i)`, a finite set `S` of coins with `∑_{i ∈ S} pᵢ ≤ μH` and `δ > 0`,
 `P(#heads in S ≥ (1 + δ) μH) ≤ exp (-δ² μH / (2 + δ))`. -/
 theorem bernoulli_chernoff_upper {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -188,8 +187,7 @@ theorem bernoulli_chernoff_upper {ι : Type*} [Fintype ι] [DecidableEq ι]
     (fun i b => by split_ifs <;> simp) hδ ((sum_bernoulli_expect p hp0 hp1 S).trans_le hμH)
   simpa only [sum_ite_mem_ite_eq_card] using h
 
-/-- **Chernoff lower tail for Bernoulli(`pᵢ`) coins**, ratio form (Mitzenmacher–Upfal,
-Theorem 4.5, bound (4.4), and Exercise 4.7): for independent coins `ω i ~ bernoulli (p i)`,
+/-- **Chernoff lower tail for Bernoulli(`pᵢ`) coins**, ratio form (Mitzenmacher–Upfal): for independent coins `ω i ~ bernoulli (p i)`,
 a finite set `S` of coins with `μL ≤ ∑_{i ∈ S} pᵢ` and `0 < δ < 1`,
 `P(#heads in S ≤ (1 - δ) μL) ≤ (e^(-δ) / (1 - δ)^(1 - δ))^μL`. -/
 theorem bernoulli_chernoff_lower_ratio {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -204,8 +202,8 @@ theorem bernoulli_chernoff_lower_ratio {ι : Type*} [Fintype ι] [DecidableEq ι
     (hμL.trans_eq (sum_bernoulli_expect p hp0 hp1 S).symm)
   simpa only [sum_ite_mem_ite_eq_card] using h
 
-/-- **Chernoff lower tail for Bernoulli(`pᵢ`) coins** (Mitzenmacher–Upfal, Theorem 4.5,
-bound (4.5), and Exercise 4.7): for independent coins `ω i ~ bernoulli (p i)`, a finite set
+/-- **Chernoff lower tail for Bernoulli(`pᵢ`) coins** (Mitzenmacher–Upfal,
+closed form): for independent coins `ω i ~ bernoulli (p i)`, a finite set
 `S` of coins with `μL ≤ ∑_{i ∈ S} pᵢ` and `0 < δ < 1`,
 `P(#heads in S ≤ (1 - δ) μL) ≤ exp (-δ² μL / 2)`. -/
 theorem bernoulli_chernoff_lower {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -274,8 +272,7 @@ end Distribution
 
 /-! ### Uniform rounds -/
 
-/-- **Chernoff upper tail for one uniform round**, ratio form (Mitzenmacher–Upfal,
-Theorem 4.4, bound (4.1), and Exercise 4.7): if `ω : ι → γ` is uniform, every `Y i` is
+/-- **Chernoff upper tail for one uniform round**, ratio form (Mitzenmacher–Upfal): if `ω : ι → γ` is uniform, every `Y i` is
 `{0,1}`-valued and `∑ᵢ avg (Y i) ≤ μH`, then for `δ > 0`,
 `P(∑ᵢ Y i (ω i) ≥ (1 + δ) μH) ≤ (e^δ / (1 + δ)^(1 + δ))^μH`. -/
 theorem avg_chernoff_upper_ratio {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintype γ]
@@ -288,8 +285,8 @@ theorem avg_chernoff_upper_ratio {ι γ : Type*} [Fintype ι] [DecidableEq ι] [
     (rpow_pos_of_pos (div_pos (exp_pos δ) (rpow_pos_of_pos h1 _)) _).le fun P hP =>
       Distribution.chernoff_upper_ratio P Y hY hδ (by simpa only [hP] using hμH)
 
-/-- **Chernoff upper tail for one uniform round** (Mitzenmacher–Upfal, Theorem 4.4 and
-Exercise 4.7, closed form via `log (1 + δ) ≥ 2δ / (2 + δ)`): if `ω : ι → γ` is uniform,
+/-- **Chernoff upper tail for one uniform round** (Mitzenmacher–Upfal,
+closed form via `log (1 + δ) ≥ 2δ / (2 + δ)`): if `ω : ι → γ` is uniform,
 every `Y i` is `{0,1}`-valued and `∑ᵢ avg (Y i) ≤ μH`, then for `δ > 0`,
 `P(∑ᵢ Y i (ω i) ≥ (1 + δ) μH) ≤ exp (-δ² μH / (2 + δ))`. -/
 theorem avg_chernoff_upper {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintype γ]
@@ -300,8 +297,7 @@ theorem avg_chernoff_upper {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintyp
   exact avg_indicator_le_of_independent _ (exp_pos _).le fun P hP =>
     Distribution.chernoff_upper P Y hY hδ (by simpa only [hP] using hμH)
 
-/-- **Chernoff lower tail for one uniform round**, ratio form (Mitzenmacher–Upfal,
-Theorem 4.5, bound (4.4), and Exercise 4.7): if `ω : ι → γ` is uniform, every `Y i` is
+/-- **Chernoff lower tail for one uniform round**, ratio form (Mitzenmacher–Upfal): if `ω : ι → γ` is uniform, every `Y i` is
 `{0,1}`-valued and `μL ≤ ∑ᵢ avg (Y i)`, then for `0 < δ < 1`,
 `P(∑ᵢ Y i (ω i) ≤ (1 - δ) μL) ≤ (e^(-δ) / (1 - δ)^(1 - δ))^μL`. -/
 theorem avg_chernoff_lower_ratio {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintype γ]
@@ -314,8 +310,8 @@ theorem avg_chernoff_lower_ratio {ι γ : Type*} [Fintype ι] [DecidableEq ι] [
     (rpow_pos_of_pos (div_pos (exp_pos (-δ)) (rpow_pos_of_pos h1 _)) _).le fun P hP =>
       Distribution.chernoff_lower_ratio P Y hY hδ0 hδ1 (by simpa only [hP] using hμL)
 
-/-- **Chernoff lower tail for one uniform round** (Mitzenmacher–Upfal, Theorem 4.5,
-bound (4.5), and Exercise 4.7): if `ω : ι → γ` is uniform, every `Y i` is `{0,1}`-valued
+/-- **Chernoff lower tail for one uniform round** (Mitzenmacher–Upfal,
+closed form): if `ω : ι → γ` is uniform, every `Y i` is `{0,1}`-valued
 and `μL ≤ ∑ᵢ avg (Y i)`, then for `0 < δ < 1`,
 `P(∑ᵢ Y i (ω i) ≤ (1 - δ) μL) ≤ exp (-δ² μL / 2)`. -/
 theorem avg_chernoff_lower {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintype γ]
@@ -330,7 +326,7 @@ theorem avg_chernoff_lower {ι γ : Type*} [Fintype ι] [DecidableEq ι] [Fintyp
 
 For `X = ∑ᵢ Yᵢ(ωᵢ)` with `ω : Fin n → γ` uniform and `{0,1}`-valued coordinates
 (Dubhashi–Panconesi, *Concentration of Measure for the Analysis of Randomized Algorithms*,
-Theorem 1.1 and its proof; Mitzenmacher–Upfal, Theorem 4.5): the tails before the parameter
+the Chernoff–Hoeffding bound and its proof; Mitzenmacher–Upfal, the lower tail): the tails before the parameter
 `t` is optimized, the closed forms for an arbitrary threshold `k`, and the lower tail at the
 exact mean. These replace the bounds of the former `ThreeMajority/Chernoff.lean` (library
 `ThreeMajority` of `plurality/`, blueprint `lem:mgf`, `lem:chernoff`, `lem:chernofflog`) and

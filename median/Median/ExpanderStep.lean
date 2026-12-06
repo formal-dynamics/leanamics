@@ -3,8 +3,8 @@ import Dynamics.Chernoff
 
 /-! # One round of two-sample voting with a sparse minority
 
-The analysis of one round in the proof of Lemma 12 of Cooper, Elsässer and Radzik (ICALP 2014, numbered as in arXiv:1404.7479v1),
-with `α = 3/10`. Write `B` for the minority (vertices whose opinion differs from `a`), `A` for
+The analysis of one round in Lemma 5 of Cooper, Elsässer and Radzik (ICALP 2014, numbered as in arXiv:1404.7479v1),
+with `α = 3/10`, as applied in the proof of their Theorem 4. Write `B` for the minority (vertices whose opinion differs from `a`), `A` for
 the rest, `b = |B|`, and `pᵥ = d_v^B / d` for the fraction of neighbours of `v` in `B`.
 
 * `avg_minority_step`: after one round, `𝔼|B'| = ∑_{v ∈ A} pᵥ² + ∑_{v ∈ B} (1 − (1 − pᵥ)²)`.
@@ -115,7 +115,7 @@ lemma card_inter_majority {d : ℕ} (hreg : G.IsRegularOfDegree d) (a : Bool) (x
   exact_mod_cast h
 
 /-- **The expected minority contracts** (the bound `𝔼Δ ≥ (1 − 2α)(1 − 3α) B` of the proof of
-Lemma 12, at `α = 3/10`): if every superset `S ⊇ B` of the minority with `|S| ≤ (13/3) |B|`
+Lemma 5 of Cooper, Elsässer and Radzik, at `α = 3/10`): if every superset `S ⊇ B` of the minority with `|S| ≤ (13/3) |B|`
 satisfies `E(S, S) ≤ (3/5) d |S|`, then `∑ᵥ P(v holds an opinion ≠ a) ≤ (24/25) |B|`. -/
 theorem sum_minorityProb_le {d : ℕ} (hd : 0 < d) (hreg : G.IsRegularOfDegree d) (a : Bool)
     (x : V → Bool)

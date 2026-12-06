@@ -4,9 +4,8 @@ Doerr, Goldberg, Minder, Sauerwald and Scheideler, *Stabilizing consensus with t
 choices* (SPAA 2011): every node holds a value from a linearly ordered set and, every round,
 adopts the median of its own value and the values of two nodes sampled uniformly at random (with
 replacement). With two values this is the 2-Choices dynamics.
-Theorem and lemma numbers follow the 2009 version of the paper (Dagstuhl Seminar Proceedings 09371); in the
-SPAA 2011 proceedings, Theorem 1 is Theorem 1.1 and Theorem 21 is Theorem 4.1, and the lemmas
-are numbered differently.
+Theorem and lemma numbers follow the 2009 version of the paper (Dagstuhl Seminar Proceedings 09371); the
+SPAA 2011 proceedings number them differently.
 
 **Main results** (namespace `Median`):
 
@@ -22,7 +21,7 @@ are numbered differently.
 | Reduction to two values: if every binary configuration fails within `T` rounds w.p. `≤ ε`, a configuration with `m` distinct values fails w.p. `≤ (m − 1) ε` | `consensus_of_binary` |
 | **Theorem 1** (no adversary): from any configuration, with any number of values, consensus after `⌈C log n⌉` rounds w.p. `≥ 1 − C/n`, for `log n ≥ C` | `median_consensus_any` (`C = 3·2¹⁸ + 3`) |
 | **Theorem 1 with the adversary, two values** (2-Choices; Theorem 10 of the 2009 version): against any adaptive adversary recolouring at most `F ≤ √n/C` nodes per round, from any binary configuration, all but `C (F + log n)` nodes hold the same value at every time from `⌈C log n⌉` to `⌈C log n⌉ + H`, except w.p. `≤ (C log n + H)/n²`, for `log n ≥ C` (`C = 2²⁰`) | `binary_almost_stable`, `binary_almost_stable_of_isAdvRun` (in [`Median/Adversary.lean`](Median/Adversary.lean)) |
-| **Theorem 1 with the adversary** (SPAA 2011: Theorem 1.1; 2009 version: Theorems 2, 3 and 20): with `m` legal values and an adversary writing legal values only, the same almost stable consensus, except w.p. `≤ (m − 1)(C log n + H)/n²` | `median_almost_stable` |
+| **Theorem 1 with the adversary** (2009 version: Theorems 2, 3 and 20): with `m` legal values and an adversary writing legal values only, the same almost stable consensus, except w.p. `≤ (m − 1)(C log n + H)/n²` | `median_almost_stable` |
 | 2-Choices from a gap `Δ ≥ C √(n log n)`: consensus on the majority after `⌈C (log (n/Δ) + log log n)⌉` rounds w.p. `≥ 1 − C/n`, for `log n ≥ C` (`C = 128`) | `binary_consensus_fast` (in [`Median/ManyValues.lean`](Median/ManyValues.lean)) |
 | Many values: a margin `Δ ≥ C √(n log n)` on both sides of a value `v` gives consensus on `v` after `⌈C (log (n/Δ) + log log n)⌉` rounds w.p. `≥ 1 − 2C/n` | `median_consensus_fast` |
 | **Theorem 21, odd case** (equal supports): `2k+1` values held by `n/(2k+1)` nodes each, `C (2k+1) √(n log n) ≤ n`: the middle value wins after `⌈C (log (2k+1) + log log n)⌉` rounds w.p. `≥ 1 − C/n` | `odd_split_consensus` (`C = 256`) |

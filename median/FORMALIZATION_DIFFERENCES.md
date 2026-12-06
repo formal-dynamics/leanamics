@@ -5,9 +5,8 @@ Scheideler, *Stabilizing consensus with the power of two choices* (SPAA 2011), a
 sections on expanders, on plurality consensus with `k` colours and on the lower bound for
 2-Choices name their own sources.
 
-Theorem and lemma numbers of Doerr et al. follow the 2009 version of the paper (Dagstuhl Seminar Proceedings 09371); in the
-SPAA 2011 proceedings, Theorem 1 is Theorem 1.1 and Theorem 21 is Theorem 4.1, and the lemmas
-are numbered differently.
+Theorem and lemma numbers of Doerr et al. follow the 2009 version of the paper (Dagstuhl Seminar Proceedings 09371); the
+SPAA 2011 proceedings number them differently.
 
 ## Consensus from any configuration (`AnyStart`)
 
@@ -284,8 +283,7 @@ The helper files are `Median/ExpanderGeneralLoss.lean` (the combinatorial core o
 
 ## Against an adaptive adversary (`Adversary`)
 
-Theorem and lemma numbers below follow the 2009 version of the paper; the main theorem with
-adversary is Theorem 1.1 of the SPAA 2011 proceedings.
+Theorem and lemma numbers below follow the 2009 version of the paper.
 
 1. **The adversary is a function of the rounds played so far, inside `expList`.** The paper's
    `T`-bounded adversary knows the entire history and changes the values of up to `T` nodes in

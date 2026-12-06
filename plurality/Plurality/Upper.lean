@@ -10,7 +10,7 @@ bias is at least `Λ = 22 √(λ n log n)`, then 3-majority reaches consensus on
 `m` within `O(λ log n)` rounds with high probability.
 
 The proof runs the chain through nested phases and applies
-`Dynamics.Kernel.nested_phases` (the paper's Lemma A.4) to `kernel maj3`.
+`Dynamics.Kernel.nested_phases` (the paper's Lemma A.5) to `kernel maj3`.
 
 * **Growth phases** `growthSet i`: either `c_m > 2n/3`, or `m` is the unique
   plurality color with `c_m ≥ n/λ` and bias at least `Λ (1 + 1/(6λ))^i`.

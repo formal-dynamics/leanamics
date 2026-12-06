@@ -65,12 +65,13 @@ Where the statements of `dynamics/` deviate from their sources, and why.
 
 ## Chernoff bounds for independent Bernoulli trials (`Chernoff`, FND-3)
 
-1. **`≤` instead of `<` in (4.1).** M&U state the ratio upper tail with strict `<`, which
-   presumes `μ > 0` (at `μ = 0` both sides equal `1`). Exercise 4.7 itself uses `≤`. All bounds
+1. **`≤` instead of `<` in the ratio upper tail.** M&U state it with strict `<`, which
+   presumes `μ > 0` (at `μ = 0` both sides equal `1`); their exercise on bounds for the mean uses
+   `≤`. All bounds
    are non-strict, so they also cover `μ = 0`.
-2. **Closed upper form `exp (-δ²μH/(2+δ))` for all `δ > 0`** (as in the roadmap) instead of Theorem 4.4 (4.2), `e^{-δ²μ/3}` for `0 < δ ≤ 1`. It is stronger
-   (`2 + δ ≤ 3` on that range) and is the standard consequence of (4.1) via
-   `log (1+δ) ≥ 2δ/(2+δ)`. (4.2), (4.3) (`R ≥ 6μ ⇒ 2^{-R}`) and Corollary 4.6 (two-sided) are
+2. **Closed upper form `exp (-δ²μH/(2+δ))` for all `δ > 0`** (as in the roadmap) instead of the textbook's `e^{-δ²μ/3}` for `0 < δ ≤ 1`. It is stronger
+   (`2 + δ ≤ 3` on that range) and is the standard consequence of the ratio form via
+   `log (1+δ) ≥ 2δ/(2+δ)`. The bounds `e^{-δ²μ/3}` and `R ≥ 6μ ⇒ 2^{-R}` and the two-sided form are
    not stated; they are one-line corollaries.
 3. **Finite model of the trials.** "Independent Poisson trials with `Pr(Xᵢ = 1) = pᵢ`" is
    modelled on the finite product `Distribution.independent P : Distribution (ι → α)` (the
@@ -79,9 +80,9 @@ Where the statements of `dynamics/` deviate from their sources, and why.
    coordinate type `α` is common to all trials, as in `Distribution.independent`;
    non-identical trials come from different `P i` and `Y i`. Probabilities are
    `Distribution.prob` of a `Prop` (or `avg` of an indicator in the uniform-round form).
-4. **Exercise 4.7 is built in.** Every bound is stated for `μH ≥ μ` (upper) or `μL ≤ μ`
-   (lower); the exact-mean statements of Theorems 4.4/4.5 are the case `le_rfl`. No sign
-   condition on `μH`/`μL` is needed (as in the exercise); `μL < 0` makes the event empty.
+4. **Bounds on the mean are built in.** Every bound is stated for `μH ≥ μ` (upper) or `μL ≤ μ`
+   (lower); the exact-mean statements of the textbook are the case `le_rfl`. No sign
+   condition on `μH`/`μL` is needed; `μL < 0` makes the event empty.
 5. **Subsets of coins.** The Bernoulli forms count heads over any `S : Finset ι`
    (`S = univ` is the textbook statement). Generalization motivated by EPI-2/EPI-3, which
    count open edges among a subset of the pairs of identical coins `Epidemics.coins`.
@@ -132,7 +133,8 @@ Where the statements of `dynamics/` deviate from their sources, and why.
 
 FND-5:
 
-1. **Generic potential.** The paper states Lemma 2.2 for the two-opinion voter model with
+1. **Generic potential.** The paper (Berenbrink, Giakkoupis, Kermarrec, Mallmann-Trenn, ICALP 2016,
+   numbered as in arXiv:1603.01895v2) states Lemma 2.2 for the two-opinion voter model with
    `Ψ = √vol(minority)`, its drift coming from Lemma 2.1 and the conductance bound. We state the
    abstract drift lemma for any nonnegative `Ψ` on a finite chain with drift `c_t / Ψ`; the
    voter instance (`c_t = d_min φ_t / 32`) belongs to VOT-5.
@@ -173,16 +175,18 @@ FND-7:
    since `dynamics/` does not import `epidemics/`; its library `RumorSpread` uses `avg_pi_prod`
    directly.
 
-## Hitting-time lemma (`DriftHitting`, MAJ-8, Doerr et al. SPAA 2011 Claim 2.9)
+## Hitting-time lemma (`DriftHitting`, MAJ-8, Doerr et al. SPAA 2011)
+
+The paper's hitting-time claim; Lemma 8 of the 2009 version, Dagstuhl Seminar Proceedings 09371, states it with time `O(log m)` and probability `1 − m⁻²`.
 
 1. **General finite chain with an observable.** The paper states the claim for a Markov chain
    on `{0, …, q}`; we state it for a `Dynamics.Kernel` on any finite `α` and an observable
    `X : α → ℕ` with `X ≤ q`, the hypotheses holding from every state (i.e. conditionally on the
    whole state). The paper's chain is `α = Fin (q + 1)`, `X = Fin.val` (checked). Reason: the
-   application (Lemma 2.8, survey §4 Case 3) uses `Υ = ⌊Δ/(c√n)⌋`, a function of the
-   configuration that is not itself a Markov chain; CGPS17's Lemma 4.5 uses the same form.
+   application in the paper (survey §4 Case 3) uses `Υ = ⌊Δ/(c√n)⌋`, a function of the
+   configuration that is not itself a Markov chain; Lemma 4.5 of Clementi et al. (MFCS 2018, numbered as in arXiv:1707.05135v3) uses the same form.
 2. **Time-homogeneous kernel.** The paper's "for any `t ∈ ℕ`" allows time dependence, and
-   Lemma 2.8 applies the claim with a `√n`-bounded (adaptive) adversary. A kernel covers
+   the paper applies the claim with a `√n`-bounded (adaptive) adversary. A kernel covers
    adversaries that are functions of the current state; time- or history-dependent ones need
    that information in the finite state (as FND-5 deviation 3). A `_seq` version would need a
    time-dependent `hitProb`.
@@ -191,7 +195,7 @@ FND-7:
    `1 - 2^{-c₆} > 0`. The paper is asymptotic in `q`, where this holds.
 4. **Growth only below the target** (generalization): the first property is assumed only at
    states with `X a < c₄ log q`, since `T` depends only on the chain before hitting. This
-   matters for the application: Lemma 2.7 gives growth only for `Δ ≤ c√(n log n)`.
+   matters for the application: the paper's growth bound holds only for `Δ ≤ c√(n log n)`.
 5. "`X_{t+1} ≥ 1` with probability `c3`" is read as "with probability at least `c₃`".
 6. **`c₅` depends on `c₁, c₂, c₃` too** (written `c5(c4, c6)` in the paper, where `c1, c2, c3`
    are fixed constants of the chain). Necessary: the waiting time at `0` alone is `≈ 1/c₃`
@@ -220,7 +224,7 @@ once here; the packages call them directly (the old package names, e.g.
 aliases, and the package blueprints tag the `Dynamics` names).
 
 1. **No paper numbering.** As for the rest of the library, the docstrings cite the textbook
-   statements (Dubhashi–Panconesi, Theorem 1.1; Mitzenmacher–Upfal, Theorems 4.4 and 4.5) and
+   statements (Dubhashi–Panconesi; Mitzenmacher–Upfal) and
    the package lemmas and blueprint labels (`lem:tails`, `lem:mgf`, `lem:chernoff`,
    `lem:chernofflog`) that a statement replaces.
 2. **`{0,1}`-valued coordinates.** The MGF bound and Hoeffding's inequality also hold for
