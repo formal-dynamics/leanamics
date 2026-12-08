@@ -133,8 +133,13 @@ bounds the discrepancy; squeeze it using Lemma 2.1.
 \end{proof}
 \begin{theorem}[Theorem 2.1]\label{thm:21}
 \lean{Voter.eventualColor,Voter.colorProbability_mono,Voter.consensus_probability}\leanok\uses{lem:22}
-Define eventual all-white probability as the supremum of the increasing
-finite-time all-white probabilities. It equals the initial stationary white mass.
+Let $G$ be a finite, connected, nonbipartite (not $2$-colorable) undirected graph on $V$.
+Let $H$ be a stochastic matrix on $V$ with $H_{ij}>0$ whenever $i$ and $j$ are adjacent
+in $G$; extra support, such as self-loops, is allowed. Let $\pi$ be any stationary
+distribution of $H$, that is $\pi H=\pi$ (uniqueness is not assumed). For a Boolean
+configuration $s$, define the eventual all-white probability as the supremum of the
+increasing finite-time all-white probabilities. It equals the initial stationary white mass
+$\sum_{i:s(i)=1}\pi_i$.
 \end{theorem}
 \begin{proof}\leanok
 Consensus is absorbing, so the probabilities increase and are bounded by one.
